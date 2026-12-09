@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="352" height="72" viewBox="0 0 352 72" fill="none" role="img" aria-labelledby="title desc">
+  <title id="title">Athiera Polymesh LLP</title>
+  <desc id="desc">A woven geometric A mark beside the Athiera Polymesh name.</desc>
+  <defs>
+    <linearGradient id="mark" x1="8" y1="8" x2="56" y2="60" gradientUnits="userSpaceOnUse"><stop stop-color="#60A5FA"/><stop offset="1" stop-color="#22D3EE"/></linearGradient>
+  </defs>
+  <g transform="translate(4 4)">
+    <path d="M28 2 52 16v28L28 58 4 44V16L28 2Z" fill="#172554"/>
+    <path d="m28 10 17 30h-8l-9-16-9 16h-8l17-30Z" fill="url(#mark)"/>
+    <path d="M19 34h18l4 7H15l4-7Z" fill="#F8FAFC"/>
+    <path d="m28 47 10-6 10 6-20 12L8 47l10-6 10 6Z" fill="#22D3EE" fill-opacity=".92"/>
+  </g>
+  <text x="76" y="36" fill="#F8FAFC" font-family="Inter, Instrument Sans, Arial, sans-serif" font-size="25" font-weight="700" letter-spacing="-.55">Athiera</text>
+  <text x="77" y="55" fill="#CBD5E1" font-family="Inter, Instrument Sans, Arial, sans-serif" font-size="11" font-weight="600" letter-spacing="2.4">POLYMESH LLP</text>
+</svg>

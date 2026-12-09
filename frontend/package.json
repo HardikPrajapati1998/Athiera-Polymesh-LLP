@@ -1,0 +1,11 @@
+{
+  "name": "athiera-erp-frontend",
+  "private": true,
+  "scripts": {
+    "dev:web": "npm --prefix .. run dev",
+    "build:web": "npm --prefix .. run build",
+    "start:mobile": "npm --prefix apps/mobile run start",
+    "android": "npm --prefix apps/mobile run android",
+    "ios": "npm --prefix apps/mobile run ios"
+  }
+}

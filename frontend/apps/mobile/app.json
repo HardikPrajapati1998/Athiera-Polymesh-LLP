@@ -1,0 +1,14 @@
+{
+  "expo": {
+    "name": "Athiera ERP",
+    "slug": "athiera-erp",
+    "scheme": "athieraerp",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "ios": { "supportsTablet": true, "bundleIdentifier": "com.athiera.erp" },
+    "android": { "package": "com.athiera.erp" }
+  }
+}
+

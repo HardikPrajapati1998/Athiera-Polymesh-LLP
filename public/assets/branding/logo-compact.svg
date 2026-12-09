@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="220" height="60" viewBox="0 0 220 60" fill="none" role="img" aria-labelledby="title">
+  <title id="title">Athiera</title>
+  <defs><linearGradient id="mark" x1="5" y1="4" x2="50" y2="54" gradientUnits="userSpaceOnUse"><stop stop-color="#2563EB"/><stop offset="1" stop-color="#06B6D4"/></linearGradient></defs>
+  <g transform="translate(2 2)"><path d="M27 1 51 15v28L27 57 3 43V15L27 1Z" fill="#0F172A"/><path d="m27 9 17 30h-8l-9-16-9 16h-8L27 9Z" fill="url(#mark)"/><path d="M18 33h18l4 7H14l4-7Z" fill="#F8FAFC"/><path d="m27 45 10-6 10 6-20 12L7 45l10-6 10 6Z" fill="#06B6D4"/></g>
+  <text x="66" y="38" fill="#0F172A" font-family="Inter, Instrument Sans, Arial, sans-serif" font-size="24" font-weight="700" letter-spacing="-.5">Athiera</text>
+</svg>

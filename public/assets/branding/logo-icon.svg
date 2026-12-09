@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none" role="img" aria-labelledby="title">
+  <title id="title">Athiera Polymesh</title>
+  <defs><linearGradient id="mark" x1="8" y1="6" x2="55" y2="60" gradientUnits="userSpaceOnUse"><stop stop-color="#2563EB"/><stop offset="1" stop-color="#06B6D4"/></linearGradient></defs>
+  <path d="M32 3 58 18v28L32 61 6 46V18L32 3Z" fill="#0F172A"/>
+  <path d="m32 11 18 32h-9L32 26l-9 17h-9l18-32Z" fill="url(#mark)"/>
+  <path d="M22 36h20l4 7H18l4-7Z" fill="#F8FAFC"/>
+  <path d="m32 47 10-6 11 6-21 12L11 47l11-6 10 6Z" fill="#06B6D4"/>
+</svg>
