@@ -10,7 +10,7 @@ import RoleManagementPage from './pages/access/RoleManagementPage.jsx';
 import UserRoleAssignmentPage from './pages/access/UserRoleAssignmentPage.jsx';
 import ModuleManagementPage from './pages/access/ModuleManagementPage.jsx';
 import PermissionRegistryPage from './pages/access/PermissionRegistryPage.jsx';
-import { filterNavigationByPermission, flatNavigation, navigationGroups } from './config/navigation.js';
+import { filterNavigationByPermission, flatNavigation, navigationGroups } from '../../../packages/navigation/index.js';
 import { applyTheme, readSavedMode, saveMode } from './theme/theme-manager.js';
 import { normalizeBranding } from './theme/branding-config.js';
 
