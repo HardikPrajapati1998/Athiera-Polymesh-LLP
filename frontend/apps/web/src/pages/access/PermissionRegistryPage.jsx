@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, Button, Card, ConfirmDialog, DataTable, EmptyState, FilterBar, FormActions, FormModal, IconButton, Icon, LoadingState, PageHeader, Pagination, SearchInput, SelectField, StatusBadge, TextField } from '../../components/ui/index.jsx';
+import { Alert, Button, Card, ConfirmDialog, DataTable, EmptyState, FilterBar, FormActions, FormModal, IconButton, Icon, LoadingState, PageHeader, Pagination, SearchInput, SelectField, StatusBadge, TextField, PageSizeSelect } from '../../components/ui/index.jsx';
 
 const emptyForm = { name: '', code: '', module_id: '', description: '', parent_permission_id: '', sort_order: 0 };
 
@@ -104,6 +104,7 @@ export default function PermissionRegistryPage({ api, permissions }) {
             <TextField label="Description" name="description" maxLength={2000} value={form.description} onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))} className="sm:col-span-2" />
             <FormActions saving={saving} saveLabel="Save permission" onCancel={() => setShowForm(false)} disabled={!modules.some((module) => module.id === Number(form.module_id) && module.is_active)} />
         </form></FormModal>}
+        <PageSizeSelect perPage={perPage} onChange={(size) => { setPage(1); setPerPage(size); }} />
         <DataTable columns={['#', 'Permission Key', 'Module', 'Description', 'Status', 'Actions']}>
             {loading ? <tr><td colSpan={6}><LoadingState label="Loading permissions…" /></td></tr> : visibleRows.length ? visibleRows.map((row, index) => <tr key={row.id}>
                 <td className="px-5 py-4 text-slate-500">{(page - 1) * perPage + index + 1}</td>
@@ -114,7 +115,7 @@ export default function PermissionRegistryPage({ api, permissions }) {
                 <td className="px-5 py-4"><div className="flex items-center gap-1">{permissions.includes('core.permissions.update') && <IconButton icon="edit" label={`Edit ${row.code}`} onClick={() => edit(row)} />}{permissions.includes('core.permissions.deactivate') && row.is_active && <IconButton icon="power" tone="danger" label={`Deactivate ${row.code}`} onClick={() => setToDeactivate(row)} />}</div></td>
             </tr>) : <tr><td colSpan={6}><EmptyState title="No permissions found" description="Register a permission under a module to make it assignable to roles." /></td></tr>}
         </DataTable>
-        <Pagination page={page} lastPage={lastPage} loading={loading} onPageChange={setPage} total={total} perPage={perPage} count={visibleRows.length} onPerPageChange={(size) => { setPage(1); setPerPage(size); }} />
+        <Pagination page={page} lastPage={lastPage} loading={loading} onPageChange={setPage} total={total} perPage={perPage} count={visibleRows.length} />
         {toDeactivate && <ConfirmDialog danger title="Deactivate permission" description={`${toDeactivate.code} will no longer grant access to any role.`} confirmLabel="Deactivate" onCancel={() => setToDeactivate(null)} onConfirm={() => { const row = toDeactivate; setToDeactivate(null); deactivate(row); }} />}
     </section>;
 }

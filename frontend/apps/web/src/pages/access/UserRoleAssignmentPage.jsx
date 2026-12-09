@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, Badge, Button, Card, ConfirmDialog, DataTable, EmptyState, FilterBar, FormActions, FormModal, Icon, IconButton, LoadingState, PageHeader, Pagination, SearchInput, SelectField, StatusBadge, TextField } from '../../components/ui/index.jsx';
+import { Alert, Badge, Button, Card, ConfirmDialog, DataTable, EmptyState, FilterBar, FormActions, FormModal, Icon, IconButton, LoadingState, PageHeader, Pagination, SearchInput, SelectField, StatusBadge, TextField, PageSizeSelect } from '../../components/ui/index.jsx';
 
 export default function UserRoleAssignmentPage({ api, permissions, account }) {
     const [users, setUsers] = useState([]);
@@ -145,6 +145,7 @@ export default function UserRoleAssignmentPage({ api, permissions, account }) {
             <div><h2 className="font-semibold text-slate-900">Bulk role assignment</h2><p className="mt-1 text-sm text-slate-500">{selected.length} users selected. Your own account cannot be selected.</p></div>
             <div className="flex flex-wrap items-end gap-2"><label className="min-w-52 text-sm font-medium text-slate-700">Role<select className="field" value={selectedRole} onChange={(event) => setSelectedRole(event.target.value)}><option value="">Choose a role</option>{roles.filter((role) => role.is_active).map((role) => <option key={role.id} value={role.id}>{role.name}</option>)}</select></label><Button disabled={!selectedRole || !selected.length || working} onClick={() => updateRoleAssignment('POST')}>{working ? 'Saving…' : 'Assign role'}</Button><Button variant="secondary" disabled={!selectedRole || !selected.length || working} onClick={() => updateRoleAssignment('DELETE')}>Remove role</Button></div>
         </Card>}
+        <PageSizeSelect perPage={perPage} onChange={(size) => { setPage(1); setPerPage(size); }} />
         <DataTable columns={[...(canAssign ? ['Select'] : []), '#', 'User', 'Email', 'Employee ID', 'Roles', 'Status', 'Last Login', 'Actions']}>
             {loading ? <tr><td colSpan={canAssign ? 9 : 8}><LoadingState label="Loading users…" /></td></tr> : visibleUsers.length ? visibleUsers.map((user, index) => <tr key={user.id}>
                 {canAssign && <td className="px-5 py-4"><input aria-label={`Select ${user.name}`} type="checkbox" checked={selected.includes(user.id)} disabled={!user.is_active || user.id === account?.data?.id} onChange={() => toggleUser(user.id)} className="size-4 rounded border-slate-300 text-indigo-700 focus:ring-indigo-600" /></td>}
@@ -158,7 +159,7 @@ export default function UserRoleAssignmentPage({ api, permissions, account }) {
                 <td className="px-5 py-4"><div className="flex items-center gap-1">{permissions.includes('core.users.update') && <IconButton icon="edit" label={`Edit ${user.name}`} onClick={() => beginUserEdit(user)} />}{permissions.includes(user.is_active ? 'core.users.deactivate' : 'core.users.activate') && <IconButton icon="power" tone={user.is_active ? 'danger' : 'default'} label={`${user.is_active ? 'Deactivate' : 'Activate'} ${user.name}`} onClick={() => setUserToToggle(user)} />}</div></td>
             </tr>) : <tr><td colSpan={canAssign ? 9 : 8}><EmptyState title="No users found" description="Try another name, email, employee ID, role, or status filter." /></td></tr>}
         </DataTable>
-        <Pagination page={page} lastPage={lastPage} loading={loading} onPageChange={setPage} total={total} perPage={perPage} count={visibleUsers.length} onPerPageChange={(size) => { setPage(1); setPerPage(size); }} />
+        <Pagination page={page} lastPage={lastPage} loading={loading} onPageChange={setPage} total={total} perPage={perPage} count={visibleUsers.length} />
         {canAssign && visibleUsers.length > 0 && <label className="flex items-center gap-2 text-sm text-slate-600"><input type="checkbox" checked={visibleUsers.filter((user) => user.is_active && user.id !== account?.data?.id).length > 0 && visibleUsers.filter((user) => user.is_active && user.id !== account?.data?.id).every((user) => selected.includes(user.id))} onChange={(event) => togglePageUsers(event.target.checked)} className="size-4 rounded border-slate-300 text-indigo-700 focus:ring-indigo-600" />Select active users on this page</label>}
         {userToToggle && <ConfirmDialog danger={userToToggle.is_active} title={`${userToToggle.is_active ? 'Deactivate' : 'Activate'} user`} description={`${userToToggle.is_active ? 'Deactivate' : 'Activate'} ${userToToggle.name}?`} confirmLabel={userToToggle.is_active ? 'Deactivate' : 'Activate'} onCancel={() => setUserToToggle(null)} onConfirm={() => { const user = userToToggle; setUserToToggle(null); toggleUserStatus(user); }} />}
     </section>;

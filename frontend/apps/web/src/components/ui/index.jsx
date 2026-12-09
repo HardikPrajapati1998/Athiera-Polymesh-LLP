@@ -86,7 +86,7 @@ export function EmptyState({ title, description, action }) {
 }
 
 export function DataTable({ columns, children, className = '' }) {
-    return <div className={`erp-table-wrap overflow-hidden rounded-2xl border bg-white shadow-sm ${className}`}><div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead className="text-xs uppercase tracking-wide text-slate-500"><tr>{columns.map((column) => <th key={column} scope="col" className="whitespace-nowrap px-5 py-3.5 font-semibold">{column}</th>)}</tr></thead><tbody className="divide-y divide-slate-100">{children}</tbody></table></div></div>;
+    return <div className={`erp-table-wrap w-full max-w-full overflow-hidden rounded-2xl border bg-white shadow-sm ${className}`}><div className="w-full max-w-full overflow-x-auto"><table className="w-full text-left text-sm"><thead className="text-xs uppercase tracking-wide text-slate-500"><tr>{columns.map((column) => <th key={column} scope="col" className="whitespace-nowrap px-5 py-3.5 font-semibold">{column}</th>)}</tr></thead><tbody className="divide-y divide-slate-100">{children}</tbody></table></div></div>;
 }
 
 
@@ -112,7 +112,7 @@ export function SelectField({ label, children, className = '', selectClassName =
 }
 
 export function Tabs({ tabs, active, onChange, label = 'Sections' }) {
-    return <div role="tablist" aria-label={label} className="flex gap-1 overflow-x-auto border-b border-slate-200">{tabs.map((tab) => <button key={tab} role="tab" type="button" aria-selected={active === tab} onClick={() => onChange(tab)} className={`-mb-px whitespace-nowrap border-b-2 px-4 py-2.5 text-sm font-semibold transition ${active === tab ? 'border-[var(--erp-primary)] text-[var(--erp-primary)]' : 'border-transparent text-slate-500 hover:text-slate-700'}`}>{tab}</button>)}</div>;
+    return <div role="tablist" aria-label={label} className="flex gap-1 overflow-x-auto overflow-y-hidden border-b border-slate-200 pb-px">{tabs.map((tab) => <button key={tab} role="tab" type="button" aria-selected={active === tab} onClick={() => onChange(tab)} className={`-mb-px whitespace-nowrap border-b-2 px-4 py-2.5 text-sm font-semibold transition ${active === tab ? 'border-[var(--erp-primary)] text-[var(--erp-primary)]' : 'border-transparent text-slate-500 hover:text-slate-700'}`}>{tab}</button>)}</div>;
 }
 
 export function FormSection({ title, description, children, className = '' }) {
@@ -143,6 +143,11 @@ export function FormModal({ label, onClose, children }) {
 
 export function ConfirmDialog({ title, description, confirmLabel = 'Confirm', danger = false, onConfirm, onCancel }) {
     return <Modal title={title} description={description} onClose={onCancel} footer={<><Button variant="secondary" onClick={onCancel}>Cancel</Button><Button variant={danger ? 'danger' : 'primary'} onClick={onConfirm}>{confirmLabel}</Button></>} />;
+}
+
+/** "Show N entries" selector placed at the top left of a list. */
+export function PageSizeSelect({ perPage, onChange, options = [5, 10, 25, 50, 100] }) {
+    return <label className="flex w-fit items-center gap-2 text-sm text-slate-500">Show<select aria-label="Rows per page" value={perPage} onChange={(event) => onChange(Number(event.target.value))} className="field mt-0 h-9 min-h-9 w-auto py-0 pr-8 text-sm">{[...new Set([...options, perPage])].sort((x, y) => x - y).map((size) => <option key={size} value={size}>{size}</option>)}</select>entries</label>;
 }
 
 export function Pagination({ page, lastPage, onPageChange, loading = false, total, perPage, count, onPerPageChange, perPageOptions = [5, 10, 25, 50, 100] }) {

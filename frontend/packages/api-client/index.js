@@ -40,8 +40,29 @@ export function createApiClient({ baseUrl = '', getToken = () => null } = {}) {
         return payload;
     }
 
+    /** Fetches a file with the same authentication as `request` and returns `{ blob, filename }`. */
+    async function download(path) {
+        const headers = new Headers({ Accept: '*/*' });
+        const token = getToken();
+        if (token) {
+            headers.set('Authorization', `Bearer ${token}`);
+        }
+
+        const response = await fetch(`${baseUrl}${path}`, { headers, credentials: 'include' });
+        if (!response.ok) {
+            const payload = await response.json().catch(() => null);
+            throw new ApiError(payload?.message ?? 'The file could not be downloaded.', response.status, payload?.errors ?? {});
+        }
+
+        const disposition = response.headers.get('Content-Disposition') ?? '';
+        const filename = disposition.match(/filename\*?=(?:UTF-8'')?"?([^";]+)"?/i)?.[1];
+
+        return { blob: await response.blob(), filename: filename ? decodeURIComponent(filename) : null };
+    }
+
     return {
         request,
+        download,
         async login(email, password, remember = false) {
             await request('/sanctum/csrf-cookie');
             return request('/api/v1/auth/login', {

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Alert, Badge, Breadcrumbs, Button, Card, ConfirmDialog, DataTable, EmptyState, FilterBar, FormActions, Icon, IconButton, LoadingState, PageHeader, Pagination, SearchInput, StatusBadge, TextField } from '../../components/ui/index.jsx';
+import { Alert, Badge, Breadcrumbs, Button, Card, ConfirmDialog, DataTable, EmptyState, FilterBar, FormActions, Icon, IconButton, LoadingState, PageHeader, Pagination, SearchInput, StatusBadge, TextField, PageSizeSelect } from '../../components/ui/index.jsx';
 
 const initialForm = { name: '', slug: '', description: '', is_active: true, permission_ids: [] };
 
@@ -211,7 +211,8 @@ export default function RoleManagementPage({ api, permissions }) {
                 <div className="flex flex-wrap justify-end gap-2"><Button type="button" variant="secondary" onClick={() => { setShowForm(false); setForm(baseline); setPermissionAssignmentsChanged(false); }}>Cancel</Button><Button disabled={submitting || !canSubmit}>{submitting ? 'Saving…' : editing ? 'Update Role' : 'Create Role'}</Button></div>
             </div>
         </form>}
-        {!showForm && <><DataTable columns={['#', 'Role Name', 'Description', 'Users', 'Status', 'Actions']}>
+        {!showForm && <><PageSizeSelect perPage={perPage} onChange={(size) => { setPage(1); setPerPage(size); }} />
+        <DataTable columns={['#', 'Role Name', 'Description', 'Users', 'Status', 'Actions']}>
             {loading ? <tr><td colSpan={6}><LoadingState label="Loading roles…" /></td></tr> : roles.length ? roles.map((role, index) => <tr key={role.id}>
                 <td className="px-5 py-4 text-slate-500">{(page - 1) * perPage + index + 1}</td>
                 <td className="px-5 py-4"><span className="flex flex-wrap items-center gap-2 font-semibold text-slate-900">{role.name}<Badge tone={role.is_system ? 'brand' : 'neutral'}>{role.is_system ? 'System' : 'Custom'}</Badge></span><span className="mt-0.5 block font-mono text-xs text-slate-500">{role.slug} · {role.permissions?.length ?? 0} permissions</span></td>
@@ -221,7 +222,7 @@ export default function RoleManagementPage({ api, permissions }) {
                 <td className="px-5 py-4"><div className="flex items-center gap-1">{permissions.includes('core.roles.update') && !role.is_system && <IconButton icon="edit" label={`Edit ${role.name}`} onClick={() => beginEdit(role)} />}{permissions.includes('core.roles.create') && <IconButton icon="copy" label={`Clone ${role.name}`} onClick={() => cloneRole(role)} />}{permissions.includes('core.roles.delete') && !role.is_system && role.users_count === 0 && <IconButton icon="trash" tone="danger" label={`Delete ${role.name}`} onClick={() => setRoleToDelete(role)} />}</div></td>
             </tr>) : <tr><td colSpan={6}><EmptyState title="No roles found" description="Create a custom role to define a new set of access rights." /></td></tr>}
         </DataTable>
-        <Pagination page={page} lastPage={lastPage} loading={loading} onPageChange={setPage} total={total} perPage={perPage} count={roles.length} onPerPageChange={(size) => { setPage(1); setPerPage(size); }} /></>}
+        <Pagination page={page} lastPage={lastPage} loading={loading} onPageChange={setPage} total={total} perPage={perPage} count={roles.length} /></>}
         {roleToDelete && <ConfirmDialog danger title="Delete role" description={`Delete the ${roleToDelete.name} role? This cannot be undone.`} confirmLabel="Delete role" onCancel={() => setRoleToDelete(null)} onConfirm={() => { const role = roleToDelete; setRoleToDelete(null); deleteRole(role); }} />}
     </section>;
 }

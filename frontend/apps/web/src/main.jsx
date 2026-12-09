@@ -5,11 +5,27 @@ import { defaultTheme, normalizeTheme, themeSettingKey } from '../../../packages
 import AuthPage from './pages/auth/AuthPage.jsx';
 import ThemeSettings from './pages/settings/ThemeSettings.jsx';
 import MainLayout from './components/layout/MainLayout.jsx';
-import { Alert, Badge, Button, Card, DataTable, EmptyState, FilterBar, Icon, LoadingState, PageHeader, Pagination, SearchInput, SelectField, StatusBadge, TextField } from './components/ui/index.jsx';
+import { Alert, Badge, Button, Card, DataTable, EmptyState, FilterBar, Icon, LoadingState, PageHeader, Pagination, SearchInput, SelectField, StatusBadge, TextField, PageSizeSelect } from './components/ui/index.jsx';
 import RoleManagementPage from './pages/access/RoleManagementPage.jsx';
 import UserRoleAssignmentPage from './pages/access/UserRoleAssignmentPage.jsx';
 import ModuleManagementPage from './pages/access/ModuleManagementPage.jsx';
 import PermissionRegistryPage from './pages/access/PermissionRegistryPage.jsx';
+import AttendancePage from './pages/hrms/AttendancePage.jsx';
+import ShiftsPage from './pages/hrms/ShiftsPage.jsx';
+import PayrollPage from './pages/hrms/PayrollPage.jsx';
+import ExpensePage from './pages/hrms/ExpensePage.jsx';
+import PerformancePage from './pages/hrms/PerformancePage.jsx';
+import TrainingPage from './pages/hrms/TrainingPage.jsx';
+import DocumentsPage from './pages/hrms/DocumentsPage.jsx';
+import SeparationPage from './pages/hrms/SeparationPage.jsx';
+import DashboardPage from './pages/hrms/DashboardPage.jsx';
+import ReportsPage from './pages/hrms/ReportsPage.jsx';
+import SettingsPage from './pages/hrms/SettingsPage.jsx';
+import LeavePage from './pages/hrms/LeavePage.jsx';
+import OnboardingPage from './pages/hrms/OnboardingPage.jsx';
+import RecruitmentPage from './pages/hrms/RecruitmentPage.jsx';
+import OrganizationPage from './pages/hrms/OrganizationPage.jsx';
+import EmployeePages from './pages/hrms/employees/EmployeePages.jsx';
 import { filterNavigationByPermission, flatNavigation, navigationGroups } from '../../../packages/navigation/index.js';
 import { applyTheme, readSavedMode, saveMode } from './theme/theme-manager.js';
 import { normalizeBranding } from './theme/branding-config.js';
@@ -35,6 +51,23 @@ function Dashboard({ account, api, onSignOut, theme, brand, mode, onSaveTheme, o
                 : active === 'Users' ? <UserRoleAssignmentPage api={api} permissions={permissions} account={account} />
                     : active === 'Modules' ? <ModuleManagementPage api={api} permissions={permissions} />
                         : active === 'Permissions' ? <PermissionRegistryPage api={api} permissions={permissions} />
+                            : active === 'HRMS Organization' ? <OrganizationPage api={api} permissions={permissions} />
+                                : active === 'HRMS Employees' ? <EmployeePages api={api} permissions={permissions} />
+                                    : active === 'HRMS Recruitment' ? <RecruitmentPage api={api} permissions={permissions} />
+                                    : active === 'HRMS Attendance' ? <AttendancePage api={api} permissions={permissions} />
+                                    : active === 'HRMS Shifts' ? <ShiftsPage api={api} permissions={permissions} />
+                                    : active === 'HRMS Payroll' || active === 'HRMS Payslips' ? <PayrollPage api={api} permissions={permissions} />
+                                    : active === 'HRMS Expenses' ? <ExpensePage api={api} permissions={permissions} />
+                                    : active === 'HRMS Performance' ? <PerformancePage api={api} permissions={permissions} />
+                                    : active === 'HRMS Training' ? <TrainingPage api={api} permissions={permissions} />
+                                    : active === 'HRMS Documents' ? <DocumentsPage api={api} permissions={permissions} />
+                                    : active === 'HRMS Separation' ? <SeparationPage api={api} permissions={permissions} />
+                                    : active === 'HRMS Dashboard' ? <DashboardPage api={api} onNavigate={setActive} />
+                                    : active === 'HRMS Reports' ? <ReportsPage api={api} permissions={permissions} />
+                                    : active === 'HRMS Settings' ? <SettingsPage api={api} permissions={permissions} />
+                                    : active === 'HRMS Leave' ? <LeavePage api={api} permissions={permissions} />
+                                    : active === 'HRMS Onboarding' ? <OnboardingPage api={api} permissions={permissions} />
+                                    : active === 'HRMS Profile' ? <EmployeePages api={api} permissions={permissions} self />
                             : <ManagementPage api={api} active={active} permissions={permissions} theme={theme} brand={brand} mode={mode} onToggleMode={onToggleTheme} onSaveTheme={onSaveTheme} onSaveBrand={onSaveBrand} />}
     </MainLayout>;
 }
@@ -131,6 +164,7 @@ function ManagementPage({ api, active, permissions, theme, brand, mode, onToggle
         {active === 'Settings' && <SettingsWorkspace api={api} rows={rows} theme={theme} brand={brand} mode={mode} onToggleMode={onToggleMode} onSaveTheme={onSaveTheme} onSaveBrand={onSaveBrand} canManage={permissions.includes('core.settings.manage')} activeTab={settingsTab} onSelectTab={setSettingsTab} />}
         {notice && <Alert tone="success">{notice}</Alert>}{error && <Alert>{error}</Alert>}
         {showForm && <RecordForm active={active} form={form} setForm={setForm} onSubmit={createRecord} submitting={submitting} editing={editing} />}
+        {active === 'Audit log' && <PageSizeSelect perPage={perPage} onChange={(size) => { setPage(1); setPerPage(size); }} />}
         {active !== 'Settings' && <DataTable columns={headings(active)}>
             {loading
                 ? <tr><td colSpan={headings(active).length}><LoadingState label="Loading records..." /></td></tr>
@@ -138,7 +172,7 @@ function ManagementPage({ api, active, permissions, theme, brand, mode, onToggle
                     ? visibleRows.map((row) => <RecordRow key={row.id ?? row.key} active={active} row={row} api={api} permissions={permissions} onRefresh={loadRows} onEdit={(record) => { setEditing(record); setForm(active === 'Roles' ? { name: record.name, slug: record.slug, description: record.description ?? '', permission_ids: record.permissions?.map((permission) => permission.id) ?? [] } : active === 'Settings' ? { key: record.key, value: record.value ?? '', value_type: record.value_type, is_encrypted: record.is_encrypted, is_public: record.is_public } : { name: record.name, email: record.email, module: record.module, description: record.description ?? '' }); setShowForm(true); }} />)
                     : <tr><td colSpan={headings(active).length}><EmptyState title="No records found" description="Try a different search or create a record to get started." /></td></tr>}
         </DataTable>}
-        {active === 'Audit log' && <Pagination page={page} lastPage={lastPage} loading={loading} onPageChange={setPage} total={total} perPage={perPage} count={visibleRows.length} onPerPageChange={(size) => { setPage(1); setPerPage(size); }} />}
+        {active === 'Audit log' && <Pagination page={page} lastPage={lastPage} loading={loading} onPageChange={setPage} total={total} perPage={perPage} count={visibleRows.length} />}
     </section>;
 }
 
