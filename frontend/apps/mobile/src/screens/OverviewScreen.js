@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { flatNavigation } from '../../../../packages/navigation/index.js';
 import { Button, Card } from '../components.js';
 import { navIcons, radius, useStyles, useTheme } from '../theme.js';
 
@@ -10,6 +9,16 @@ const statCards = [
     { title: 'Permission keys', permission: 'core.permissions.view', endpoint: '/api/v1/permissions?per_page=1', page: 'Permissions', icon: 'permissions', tone: 'violet' },
     { title: 'Audit events', permission: 'core.audit-logs.view', endpoint: '/api/v1/audit-logs?per_page=1', page: 'Audit log', icon: 'audit', tone: 'green' },
 ];
+
+/** Turns a permission key such as `core.audit-logs.view` into a readable name: "View Audit Logs". */
+function permissionName(key) {
+    const titleCase = (text) => text.split(/[-_\s]+/).filter(Boolean).map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
+    const parts = String(key).split('.');
+    if (parts.length < 3) return titleCase(parts.join(' '));
+    const action = parts[parts.length - 1];
+    const resource = parts.slice(1, -1).join(' ');
+    return `${titleCase(action)} ${titleCase(resource)}`;
+}
 
 export default function OverviewScreen({ api, permissions, onNavigate, greeting }) {
     const [showAllPermissions, setShowAllPermissions] = useState(false);
@@ -31,8 +40,6 @@ export default function OverviewScreen({ api, permissions, onNavigate, greeting 
         return () => { current = false; };
     }, [api, permissions.join('|')]);
 
-    const shortcuts = flatNavigation.filter((item) => item.permission && permissions.includes(item.permission));
-
     return <View style={{ gap: 16 }}>
         <View>
             {greeting ? <Text style={[styles.muted, { fontWeight: '700', color: colors.primary }]}>{greeting}</Text> : null}
@@ -50,18 +57,11 @@ export default function OverviewScreen({ api, permissions, onNavigate, greeting 
         <Card>
             <Text style={styles.panelTitle}>Your access</Text>
             <Text style={styles.muted}>Effective permissions from your ERP account</Text>
-            <View style={styles.chips}>{permissions.length ? (showAllPermissions ? permissions : permissions.slice(0, 8)).map((permission) => <Text key={permission} style={styles.chip}>{permission}</Text>) : <Text style={styles.muted}>No permissions are assigned to this account.</Text>}</View>
+            <View style={styles.chips}>{permissions.length ? (showAllPermissions ? permissions : permissions.slice(0, 8)).map((permission) => <Text key={permission} style={styles.chip}>{permissionName(permission)}</Text>) : <Text style={styles.muted}>No permissions are assigned to this account.</Text>}</View>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 12 }}>
                 <Text style={styles.muted}>{permissions.length} effective permissions</Text>
                 {permissions.length > 8 ? <TouchableOpacity onPress={() => setShowAllPermissions((value) => !value)}><Text style={styles.open}>{showAllPermissions ? 'Show less' : `Show all ${permissions.length}`}</Text></TouchableOpacity> : null}
             </View>
-        </Card>
-        <Card>
-            <Text style={styles.panelTitle}>Core administration</Text>
-            <Text style={styles.muted}>Open a workspace you can access</Text>
-            <View style={{ marginTop: 12, gap: 8 }}>{shortcuts.map((item) => <TouchableOpacity key={item.label} onPress={() => onNavigate(item.label)} style={styles.shortcut}>
-                <Text style={styles.shortcutTitle}>{navIcons[item.icon]}  {item.title}</Text><Text style={styles.open}>Open →</Text>
-            </TouchableOpacity>)}</View>
         </Card>
     </View>;
 }
@@ -78,7 +78,5 @@ const makeStyles = (colors) => StyleSheet.create({
     panelTitle: { fontSize: 17, fontWeight: '700', color: colors.text, marginBottom: 4 },
     chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14 },
     chip: { fontSize: 11, color: colors.primary, backgroundColor: colors.primarySubtle, borderColor: colors.primarySoft, borderWidth: 1, borderRadius: 8, overflow: 'hidden', paddingHorizontal: 9, paddingVertical: 6 },
-    shortcut: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 13 },
-    shortcutTitle: { fontSize: 14, fontWeight: '600', color: colors.text },
     open: { fontSize: 12, fontWeight: '700', color: colors.primary },
 });

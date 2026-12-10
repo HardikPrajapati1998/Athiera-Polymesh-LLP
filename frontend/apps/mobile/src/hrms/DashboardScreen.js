@@ -30,6 +30,7 @@ export default function DashboardScreen({ api, onNavigate }) {
     const load = useCallback(() => api.request(`${HRMS}/dashboard`).then((response) => { setData(response.data); setError(''); }).catch((exception) => setError(errorMessage(exception))).finally(() => setRefreshing(false)), [api]);
     useEffect(() => { load(); }, [load]);
 
+    const view = (screen) => (onNavigate ? () => onNavigate(screen) : undefined);
     const me = data?.me;
     const org = data?.organization;
     const cards = org?.cards;
@@ -46,12 +47,12 @@ export default function DashboardScreen({ api, onNavigate }) {
         </Section> : null}
         {org ? <>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-                <Stat title="Total employees" value={cards.total_employees} />
-                <Stat title="Active" value={cards.active_employees} hint="Incl. serving notice" />
-                <Stat title="New joinings" value={cards.new_joinings} hint="Last 30 days" />
-                <Stat title="On leave today" value={cards.on_leave} />
-                <Stat title="Present today" value={cards.present_today} tone="success" />
-                <Stat title="Absent / not in" value={cards.absent_today} tone={cards.absent_today ? 'danger' : undefined} />
+                <Stat title="Total employees" value={cards.total_employees} icon="👥" tint="blue" onView={view('HRMS Employees')} />
+                <Stat title="Active" value={cards.active_employees} hint="Incl. serving notice" icon="✅" tint="green" onView={view('HRMS Employees')} />
+                <Stat title="New joinings" value={cards.new_joinings} hint="Last 30 days" icon="🆕" tint="violet" onView={view('HRMS Employees')} />
+                <Stat title="On leave today" value={cards.on_leave} icon="🌴" tint="amber" onView={view('HRMS Leave')} />
+                <Stat title="Present today" value={cards.present_today} tone="success" icon="📍" tint="green" onView={view('HRMS Attendance')} />
+                <Stat title="Absent / not in" value={cards.absent_today} tone={cards.absent_today ? 'danger' : undefined} icon="🚫" tint="amber" onView={view('HRMS Attendance')} />
             </View>
             <Section title={`Pending approvals · ${cards.pending_approvals}`}>
                 {org.approvals.length ? org.approvals.map((item) => <TouchableOpacity key={item.key} accessibilityRole="button" onPress={() => APPROVAL_SCREENS[item.key] && onNavigate?.(APPROVAL_SCREENS[item.key])} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 8 }}>

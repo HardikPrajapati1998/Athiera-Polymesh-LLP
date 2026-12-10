@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, BackHandler, Dimensions, Image, LayoutAnimation, Pressable, SafeAreaView, ScrollView, StatusBar, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { filterNavigationByPermission, navigationGroups } from '../../../packages/navigation/index.js';
-import { Button, Sheet } from './components.js';
-import { navIcons, topInset, useStyles, useTheme } from './theme.js';
+import { Button, ConfirmDialog, Sheet, useKeyboardAvoid } from './components.js';
+import { navIcons, overlayBottomInset, overlayTopInset, topInset, useStyles, useTheme } from './theme.js';
 import AuditScreen from './screens/AuditScreen.js';
 import ModulesScreen from './screens/ModulesScreen.js';
 import NotificationsSheet from './screens/NotificationsSheet.js';
@@ -53,7 +53,7 @@ function Drawer({ groups, active, account, open, brand, onClose, onNavigate, onS
     return <View pointerEvents={open ? 'auto' : 'none'} style={StyleSheet.absoluteFill}>
         <Pressable accessibilityLabel="Close navigation" onPress={onClose} style={[StyleSheet.absoluteFill, { backgroundColor: open ? 'rgba(2, 8, 23, 0.5)' : 'transparent' }]} />
         <Animated.View style={[styles.drawer, { width: DRAWER_WIDTH, transform: [{ translateX: translate }] }]}>
-            <View style={{ flex: 1, paddingTop: topInset }}>
+            <View style={{ flex: 1, paddingTop: overlayTopInset }}>
                 <View style={styles.drawerBrand}>
                     {brand.logo ? <Image source={{ uri: brand.logo }} style={{ height: 38, width: 150 }} resizeMode="contain" /> : <>
                         <Image source={require('../assets/logo-icon.png')} style={styles.drawerLogo} />
@@ -106,6 +106,8 @@ export default function Shell({ account, api, onSignOut }) {
     const [profileOpen, setProfileOpen] = useState(false);
     const [unread, setUnread] = useState(0);
     const [search, setSearch] = useState('');
+    const [exitOpen, setExitOpen] = useState(false);
+    const keyboard = useKeyboardAvoid();
     const permissions = account.permissions ?? [];
     const groups = useMemo(() => filterNavigationByPermission(navigationGroups, permissions), [permissions.join('|')]);
     const activeTitle = groups.flatMap((group) => group.items).find((item) => item.label === active)?.title ?? active;
@@ -115,11 +117,35 @@ export default function Shell({ account, api, onSignOut }) {
         api.request('/api/v1/notifications?per_page=1').then((response) => setUnread(response.unread_count ?? 0)).catch(() => {});
     }, [api]);
 
+    const historyRef = useRef([]);
+    const activeRef = useRef(active);
+    activeRef.current = active;
+
     function navigate(label) {
-        setActive(label);
+        if (label !== activeRef.current) {
+            historyRef.current.push(activeRef.current);
+            setActive(label);
+        }
         setDrawerOpen(false);
         setSearch('');
     }
+
+    useEffect(() => {
+        const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+            const previous = historyRef.current.pop();
+            if (previous) {
+                setActive(previous);
+                return true;
+            }
+            if (activeRef.current !== 'Overview') {
+                setActive('Overview');
+                return true;
+            }
+            setExitOpen(true);
+            return true;
+        });
+        return () => subscription.remove();
+    }, []);
 
     let screen = null;
     if (active === 'Overview') screen = <ScrollView contentContainerStyle={styles.screenContent}><OverviewScreen api={api} permissions={permissions} onNavigate={navigate} greeting={greeting(firstName)} /></ScrollView>;
@@ -146,8 +172,9 @@ export default function Shell({ account, api, onSignOut }) {
             <TouchableOpacity accessibilityLabel={`Switch to ${mode === 'dark' ? 'light' : 'dark'} theme`} onPress={toggleMode} style={styles.iconButton}><Text style={{ fontSize: 17 }}>{mode === 'dark' ? '☀️' : '🌙'}</Text></TouchableOpacity>
             <TouchableOpacity accessibilityLabel="Open profile menu" onPress={() => setProfileOpen(true)} style={styles.avatar}><Text style={styles.avatarText}>{firstName[0]?.toUpperCase()}</Text></TouchableOpacity>
         </View>
-        <View style={{ flex: 1 }}>{screen}</View>
+        <View style={{ flex: 1, paddingBottom: keyboard.padding }} {...keyboard.containerProps}>{screen}</View>
         <Drawer groups={groups} active={active} account={account} brand={brand} open={drawerOpen} search={search} onSearch={setSearch} onClose={() => setDrawerOpen(false)} onNavigate={navigate} onSignOut={onSignOut} />
+        <ConfirmDialog visible={exitOpen} title="Exit app?" message="Are you sure you want to close Athiera ERP?" cancelLabel="Stay" confirmLabel="Exit" destructive onCancel={() => setExitOpen(false)} onConfirm={() => BackHandler.exitApp()} />
         <NotificationsSheet api={api} visible={notificationsOpen} onClose={() => setNotificationsOpen(false)} onUnreadChange={setUnread} />
         <Sheet visible={profileOpen} title="Profile" onClose={() => setProfileOpen(false)}>
             <View style={{ alignItems: 'center', gap: 6, paddingVertical: 12 }}>
@@ -170,7 +197,7 @@ const makeStyles = (colors) => StyleSheet.create({
     avatarText: { color: colors.primary, fontWeight: '800' },
     badge: { position: 'absolute', right: -4, top: -4, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: '#E11D48', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3 },
     badgeText: { color: '#fff', fontSize: 10, fontWeight: '800' },
-    screenContent: { padding: 16, paddingBottom: 40 },
+    screenContent: { padding: 16, paddingBottom: 40 + overlayBottomInset },
     drawer: { position: 'absolute', top: 0, bottom: 0, left: 0, backgroundColor: colors.sidebar },
     drawerBrand: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 18, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.1)' },
     drawerLogo: { width: 38, height: 38, resizeMode: 'contain' },
@@ -190,7 +217,7 @@ const makeStyles = (colors) => StyleSheet.create({
     itemText: { flex: 1, color: '#B6C4DD', fontSize: 14, fontWeight: '600' },
     dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#67E8F9' },
     noMatch: { color: '#8195B5', padding: 12, fontSize: 13 },
-    drawerFooter: { padding: 12, gap: 10, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.1)' },
+    drawerFooter: { padding: 12, paddingBottom: 12 + overlayBottomInset, gap: 10, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.1)' },
     userCard: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: 14, padding: 12 },
     userName: { color: '#fff', fontWeight: '700', fontSize: 14 },
     userMeta: { color: '#8195B5', fontSize: 11 },

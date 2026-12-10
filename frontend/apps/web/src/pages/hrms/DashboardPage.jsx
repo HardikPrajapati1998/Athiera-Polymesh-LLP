@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, Button, LoadingState, PageHeader } from '../../components/ui/index.jsx';
+import { Alert, Button, Icon, LoadingState, PageHeader } from '../../components/ui/index.jsx';
 import { HRMS_API } from './ResourceManager.jsx';
 import { label, when } from './recruitment/shared.jsx';
 
@@ -9,12 +9,26 @@ function Panel({ title, children, className = '' }) {
     return <section className={`rounded-2xl border border-slate-100 bg-white p-5 shadow-sm ${className}`}><h2 className="mb-4 text-sm font-semibold text-slate-800">{title}</h2>{children}</section>;
 }
 
-function Stat({ title, value, hint, tone }) {
-    return <div className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">
-        <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{title}</p>
-        <p className={`mt-2 text-3xl font-semibold ${tone ?? 'text-slate-900'}`}>{value ?? '—'}</p>
+const STAT_TONES = {
+    blue: { card: 'border-blue-100 bg-blue-50/70', icon: 'bg-blue-50 text-blue-700' },
+    amber: { card: 'border-amber-100 bg-amber-50/70', icon: 'bg-amber-50 text-amber-600' },
+    violet: { card: 'border-violet-100 bg-violet-50/70', icon: 'bg-violet-50 text-violet-600' },
+    green: { card: 'border-emerald-100 bg-emerald-50/70', icon: 'bg-emerald-50 text-emerald-600' },
+};
+
+/** Summary tile styled like the Overview page tiles: tinted card, icon top-right, "View all →". */
+function Stat({ title, value, hint, tone, onView, icon, tint = 'blue' }) {
+    const colours = STAT_TONES[tint];
+    const body = <>
+        <div className="flex items-center justify-between"><p className="text-sm font-semibold text-slate-600">{title}</p>{icon && <span className={`grid size-10 place-items-center rounded-xl ${colours.icon}`}><Icon name={icon} size={20} /></span>}</div>
+        <p className={`mt-4 text-3xl font-bold tracking-tight ${tone ?? 'text-slate-950'}`}>{value ?? '—'}</p>
         {hint && <p className="mt-1 text-xs text-slate-500">{hint}</p>}
-    </div>;
+        {onView && <p className="mt-2 text-xs font-semibold text-slate-500">View all →</p>}
+    </>;
+    const classes = `rounded-2xl border p-4 text-left sm:p-5 ${colours.card}`;
+    return onView
+        ? <button type="button" aria-label={`View ${title}`} onClick={onView} className={`${classes} transition hover:-translate-y-0.5 hover:shadow-lg`}>{body}</button>
+        : <div className={classes}>{body}</div>;
 }
 
 /** Vertical bars over time with the value printed above each bar. */
@@ -56,6 +70,7 @@ export default function DashboardPage({ api, onNavigate }) {
     const org = data?.organization;
     const me = data?.me;
     const cards = org?.cards;
+    const view = (screen) => (onNavigate ? () => onNavigate(screen) : undefined);
 
     return <section className="space-y-5">
         <PageHeader breadcrumb="HRMS / Dashboard" title="HRMS Dashboard" description="Live workforce figures within your access." actions={<Button variant="secondary" onClick={load}>Refresh</Button>} />
@@ -70,14 +85,14 @@ export default function DashboardPage({ api, onNavigate }) {
         </Panel>}
         {org && <>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                <Stat title="Total employees" value={cards.total_employees} />
-                <Stat title="Active" value={cards.active_employees} hint="Including those serving notice" />
-                <Stat title="Inactive" value={cards.inactive_employees} hint="Inactive and separated" />
-                <Stat title="New joinings" value={cards.new_joinings} hint="Last 30 days" />
-                <Stat title="On leave today" value={cards.on_leave} />
-                <Stat title="Present today" value={cards.present_today} tone="text-emerald-700" />
-                <Stat title="Absent / not in" value={cards.absent_today} hint="Expected today, no record" tone={cards.absent_today ? 'text-rose-600' : undefined} />
-                <Stat title="Pending leave requests" value={cards.pending_leave_requests} />
+                <Stat title="Total employees" value={cards.total_employees} icon="users" tint="blue" onView={view('HRMS Employees')} />
+                <Stat title="Active" value={cards.active_employees} hint="Including those serving notice" icon="check" tint="green" onView={view('HRMS Employees')} />
+                <Stat title="Inactive" value={cards.inactive_employees} hint="Inactive and separated" icon="power" tint="amber" onView={view('HRMS Employees')} />
+                <Stat title="New joinings" value={cards.new_joinings} hint="Last 30 days" icon="plus" tint="violet" onView={view('HRMS Employees')} />
+                <Stat title="On leave today" value={cards.on_leave} icon="overview" tint="amber" onView={view('HRMS Leave')} />
+                <Stat title="Present today" value={cards.present_today} tone="text-emerald-700" icon="check" tint="green" onView={view('HRMS Attendance')} />
+                <Stat title="Absent / not in" value={cards.absent_today} hint="Expected today, no record" tone={cards.absent_today ? 'text-rose-600' : undefined} icon="close" tint="amber" onView={view('HRMS Attendance')} />
+                <Stat title="Pending leave requests" value={cards.pending_leave_requests} icon="audit" tint="violet" onView={view('HRMS Leave')} />
             </div>
             <Panel title={`Pending HR approvals · ${cards.pending_approvals}`}>
                 {org.approvals.length ? <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{org.approvals.map((item) => <li key={item.key}><button type="button" className="w-full rounded-xl border border-slate-100 p-3 text-left hover:bg-slate-50" onClick={() => onNavigate?.({ leave: 'HRMS Leave', expenses: 'HRMS Expenses', attendance: 'HRMS Attendance', shifts: 'HRMS Shifts', requisitions: 'HRMS Recruitment', separations: 'HRMS Separation', documents: 'HRMS Documents' }[item.key])}>

@@ -1,9 +1,32 @@
 import { createContext, useContext, useMemo } from 'react';
-import { Platform, StatusBar } from 'react-native';
+import { Dimensions, Platform, StatusBar } from 'react-native';
 import { defaultTheme } from '../../../packages/brand/theme.js';
 
 /** Android draws under the status bar, so screens add this to their top padding. */
 export const topInset = Platform.OS === 'android' ? (StatusBar.currentHeight ?? 24) : 0;
+
+/** Top inset for full-screen overlays (drawer, modal sheets) that sit outside the SafeAreaView; covers the iPhone notch / Dynamic Island. */
+function computeOverlayTopInset() {
+    if (Platform.OS === 'android') return StatusBar.currentHeight ?? 24;
+    const { height, width } = Dimensions.get('screen');
+    const long = Math.max(height, width);
+    if (long >= 852) return 59;
+    if (long >= 812) return 47;
+    return 20;
+}
+export const overlayTopInset = computeOverlayTopInset();
+
+/**
+ * Bottom inset for modals and bottom sheets so content clears the Android 3-button / gesture bar and the iPhone home indicator.
+ * Android modals can draw edge-to-edge, so a safe minimum (taller than the 3-button bar) is used when the window gives no hint.
+ */
+function computeOverlayBottomInset() {
+    const screen = Dimensions.get('screen');
+    const window = Dimensions.get('window');
+    if (Platform.OS === 'android') return Math.max(screen.height - window.height - (StatusBar.currentHeight ?? 0), 0) || 40;
+    return Math.max(screen.height, screen.width) >= 812 ? 34 : 0;
+}
+export const overlayBottomInset = computeOverlayBottomInset();
 
 function parse(hex) {
     const value = hex.replace('#', '');

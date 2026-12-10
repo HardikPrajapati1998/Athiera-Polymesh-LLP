@@ -1,6 +1,85 @@
-import React, { useState } from 'react';
-import { ActivityIndicator, Alert as NativeAlert, KeyboardAvoidingView, Modal, Platform, Pressable, SafeAreaView, ScrollView, StyleSheet, Switch, Text, TextInput, TouchableOpacity, View } from 'react-native';
-import { cardShadow, radius, topInset, useStyles, useTheme } from './theme.js';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Alert as NativeAlert, Keyboard, Modal, Platform, Pressable, SafeAreaView, ScrollView, StyleSheet, Switch, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { cardShadow, radius, overlayBottomInset, overlayTopInset, useStyles, useTheme } from './theme.js';
+
+/**
+ * Keyboard avoidance that works on Android (including edge-to-edge) and iOS, in screens and in modals.
+ * It measures how much of the container the keyboard actually covers, so it never double-pads when the OS already resized the window,
+ * then scrolls the focused field above the keyboard. Spread `containerProps` on the wrapping View and `scrollProps` on the ScrollView.
+ */
+const focusListeners = new Set();
+/** Space (dp) kept visible under a focused field, enough for the button that follows it. */
+const REVEAL_BELOW_FIELD = 110;
+let currentReveal = REVEAL_BELOW_FIELD;
+
+export function useKeyboardAvoid() {
+    const containerRef = useRef(null);
+    const scrollRef = useRef(null);
+    const scrollY = useRef(0);
+    const keyboardTop = useRef(null);
+    const [padding, setPadding] = useState(0);
+
+    const [keyboardVisible, setKeyboardVisible] = useState(false);
+
+    /** Scrolls just far enough that the focused field, plus the action area below it, sits above the keyboard. */
+    const scrollFocusedIntoView = useCallback(() => {
+        if (keyboardTop.current === null) return;
+        const focused = TextInput.State.currentlyFocusedInput?.();
+        focused?.measureInWindow?.((x, y, width, height) => {
+            if (keyboardTop.current === null) return;
+            const overflow = y + height + currentReveal - keyboardTop.current;
+            if (overflow > 0) scrollRef.current?.scrollTo({ y: scrollY.current + overflow, animated: true });
+        });
+    }, []);
+
+    const recalculate = useCallback(() => {
+        if (keyboardTop.current === null) return;
+        containerRef.current?.measureInWindow?.((x, y, width, height) => {
+            const covered = Math.max(0, Math.ceil(y + height - keyboardTop.current));
+            setPadding((current) => (Math.abs(current - covered) < 2 ? current : covered));
+            setTimeout(scrollFocusedIntoView, 60);
+        });
+    }, [scrollFocusedIntoView]);
+
+    useEffect(() => {
+        const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+        const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+        const show = Keyboard.addListener(showEvent, (event) => {
+            keyboardTop.current = event.endCoordinates.screenY;
+            setKeyboardVisible(true);
+            setTimeout(recalculate, Platform.OS === 'ios' ? 0 : 120);
+        });
+        const hide = Keyboard.addListener(hideEvent, () => {
+            keyboardTop.current = null;
+            setKeyboardVisible(false);
+            setPadding(0);
+        });
+        const onFocus = () => setTimeout(scrollFocusedIntoView, 150);
+        focusListeners.add(onFocus);
+        return () => { show.remove(); hide.remove(); focusListeners.delete(onFocus); };
+    }, [recalculate, scrollFocusedIntoView]);
+
+    return {
+        padding,
+        extraBottom: keyboardVisible ? 320 : 0,
+        containerProps: { ref: containerRef, collapsable: false, onLayout: recalculate },
+        scrollProps: {
+            ref: scrollRef,
+            keyboardShouldPersistTaps: 'handled',
+            keyboardDismissMode: Platform.OS === 'ios' ? 'interactive' : 'on-drag',
+            scrollEventThrottle: 16,
+            onScroll: (event) => { scrollY.current = event.nativeEvent.contentOffset.y; },
+        },
+    };
+}
+
+/** Full-height wrapper + ScrollView that keeps focused inputs and bottom buttons above the keyboard. */
+export function KeyboardAwareScroll({ children, style, contentContainerStyle }) {
+    const { padding, extraBottom, containerProps, scrollProps } = useKeyboardAvoid();
+    return <View style={[{ flex: 1 }, style, { paddingBottom: padding }]} {...containerProps}>
+        <ScrollView {...scrollProps} contentContainerStyle={[contentContainerStyle, { paddingBottom: extraBottom }]}>{children}</ScrollView>
+    </View>;
+}
 
 const factory = (c) => StyleSheet.create({
     button: { height: 50, borderRadius: radius.md, backgroundColor: c.primary, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 18 },
@@ -25,15 +104,15 @@ const factory = (c) => StyleSheet.create({
     selectBox: { height: 50, borderWidth: 1, borderColor: c.border, borderRadius: radius.md, backgroundColor: c.surface, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     selectText: { color: c.text, fontSize: 15, flex: 1 },
     selectPlaceholder: { color: c.muted },
-    backdrop: { flex: 1, backgroundColor: 'rgba(2, 8, 23, 0.5)', justifyContent: 'flex-end' },
-    pickerSheet: { backgroundColor: c.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, maxHeight: '70%', paddingBottom: 24 },
+    backdrop: { flex: 1, backgroundColor: 'rgba(2, 8, 23, 0.5)', justifyContent: 'flex-end', paddingTop: overlayTopInset },
+    pickerSheet: { backgroundColor: c.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, maxHeight: '80%', paddingBottom: 24 + overlayBottomInset },
     pickerTitle: { fontSize: 16, fontWeight: '800', color: c.text, padding: 18 },
     pickerOption: { paddingHorizontal: 18, paddingVertical: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: c.border },
     pickerOptionText: { color: c.text, fontSize: 15, flex: 1 },
     sheetSafe: { flex: 1, backgroundColor: c.page },
-    sheetHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 14, paddingTop: 14 + topInset, backgroundColor: c.surface, borderBottomWidth: 1, borderBottomColor: c.border },
+    sheetHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 14, paddingTop: 14 + overlayTopInset, backgroundColor: c.surface, borderBottomWidth: 1, borderBottomColor: c.border },
     sheetClose: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: c.surfaceMuted },
-    sheetFooter: { flexDirection: 'row', gap: 12, padding: 14, paddingBottom: 18, backgroundColor: c.surface, borderTopWidth: 1, borderTopColor: c.border },
+    sheetFooter: { flexDirection: 'row', gap: 12, padding: 14, paddingBottom: 18 + overlayBottomInset, backgroundColor: c.surface, borderTopWidth: 1, borderTopColor: c.border },
     sheetTitle: { fontSize: 17, fontWeight: '800', color: c.text, flex: 1, textAlign: 'center' },
     sheetAction: { color: c.primary, fontSize: 15, fontWeight: '700', minWidth: 64 },
     checkRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 },
@@ -55,6 +134,12 @@ const factory = (c) => StyleSheet.create({
     chip: { borderRadius: 999, borderWidth: 1, borderColor: c.border, paddingHorizontal: 12, paddingVertical: 7, backgroundColor: c.surface },
     chipText: { color: c.textSecondary, fontSize: 12, fontWeight: '600' },
     row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    dialogBackdrop: { flex: 1, backgroundColor: 'rgba(2, 8, 23, 0.55)', alignItems: 'center', justifyContent: 'center', padding: 28, paddingBottom: 28 + overlayBottomInset, paddingTop: 28 + overlayTopInset },
+    dialog: { width: '100%', maxWidth: 360, backgroundColor: c.surface, borderRadius: 24, padding: 24, alignItems: 'center', gap: 8, borderWidth: 1, borderColor: c.border, ...cardShadow },
+    dialogIcon: { width: 56, height: 56, borderRadius: 28, backgroundColor: c.surfaceMuted, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
+    dialogTitle: { fontSize: 18, fontWeight: '800', color: c.text },
+    dialogMessage: { fontSize: 14, color: c.muted, textAlign: 'center', lineHeight: 20, marginBottom: 14 },
+    dialogActions: { flexDirection: 'row', gap: 12, alignSelf: 'stretch' },
 });
 
 export function Button({ title, onPress, disabled, busy, variant = 'primary', small, style }) {
@@ -90,12 +175,12 @@ export function StatusBadge({ active }) {
     return <Badge tone={active ? 'success' : 'neutral'}>{active ? 'Active' : 'Inactive'}</Badge>;
 }
 
-export function Field({ label, required, error, style, editable = true, ...props }) {
+export function Field({ label, required, error, style, editable = true, revealBelow = REVEAL_BELOW_FIELD, ...props }) {
     const s = useStyles(factory);
     const { colors } = useTheme();
     return <View style={style}>
         {label ? <Text style={s.label}>{label}{required ? <Text style={{ color: colors.danger }}> *</Text> : null}</Text> : null}
-        <TextInput placeholderTextColor={colors.muted} editable={editable} style={[s.input, error && { borderColor: colors.danger }, !editable && { opacity: 0.6 }]} {...props} />
+        <TextInput placeholderTextColor={colors.muted} editable={editable} style={[s.input, error && { borderColor: colors.danger }, !editable && { opacity: 0.6 }]} {...props} onFocus={(event) => { currentReveal = revealBelow; focusListeners.forEach((listener) => listener()); props.onFocus?.(event); }} />
         {error ? <Text style={{ color: colors.danger, fontSize: 12, marginTop: 4 }}>{error}</Text> : null}
     </View>;
 }
@@ -166,24 +251,43 @@ export function Select({ label, required, value, options, onChange, placeholder 
     </View>;
 }
 
+/** Centered, themed confirmation dialog (used for the exit prompt). */
+export function ConfirmDialog({ visible, icon = '👋', title, message, cancelLabel = 'Cancel', confirmLabel = 'Confirm', destructive = false, onCancel, onConfirm }) {
+    const s = useStyles(factory);
+    return <Modal visible={visible} transparent animationType="fade" statusBarTranslucent onRequestClose={onCancel}>
+        <Pressable style={s.dialogBackdrop} onPress={onCancel}>
+            <Pressable style={s.dialog} onPress={() => {}}>
+                <View style={s.dialogIcon}><Text style={{ fontSize: 26 }}>{icon}</Text></View>
+                <Text style={s.dialogTitle}>{title}</Text>
+                <Text style={s.dialogMessage}>{message}</Text>
+                <View style={s.dialogActions}>
+                    <Button style={{ flex: 1 }} variant="secondary" title={cancelLabel} onPress={onCancel} />
+                    <Button style={{ flex: 1 }} variant={destructive ? 'danger' : 'primary'} title={confirmLabel} onPress={onConfirm} />
+                </View>
+            </Pressable>
+        </Pressable>
+    </Modal>;
+}
+
 /** Full-screen form sheet: title bar with close, scrolling body, and a Cancel / Save footer when `onAction` is given. */
 export function Sheet({ visible, title, onClose, children, actionLabel = 'Save', onAction, actionDisabled }) {
     const s = useStyles(factory);
     const { colors } = useTheme();
     const saving = typeof actionLabel === 'string' && actionLabel.endsWith('…');
+    const { padding, extraBottom, containerProps, scrollProps } = useKeyboardAvoid();
     return <Modal visible={visible} animationType="slide" statusBarTranslucent onRequestClose={onClose}>
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={s.sheetSafe}>
+        <View style={[s.sheetSafe, { paddingBottom: padding }]} {...containerProps}>
             <View style={s.sheetHeader}>
                 <TouchableOpacity accessibilityLabel="Close" onPress={onClose} style={s.sheetClose}><Text style={{ color: colors.textSecondary, fontSize: 18, fontWeight: '700' }}>✕</Text></TouchableOpacity>
                 <Text style={s.sheetTitle} numberOfLines={1}>{title}</Text>
                 <View style={{ width: 38, height: 38 }} />
             </View>
-            <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 32 }}>{children}</ScrollView>
+            <ScrollView {...scrollProps} contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 32 + (onAction ? 0 : overlayBottomInset) + extraBottom }}>{children}</ScrollView>
             {onAction ? <View style={s.sheetFooter}>
                 <Button style={{ flex: 1 }} variant="secondary" title="Cancel" onPress={onClose} />
                 <Button style={{ flex: 1 }} title={saving ? 'Saving…' : actionLabel} busy={saving} disabled={actionDisabled} onPress={onAction} />
             </View> : null}
-        </KeyboardAvoidingView>
+        </View>
     </Modal>;
 }
 
@@ -294,7 +398,7 @@ export function DateField({ label, required, value, onChange, mode = 'date', err
         {error ? <Text style={{ color: colors.danger, fontSize: 12, marginTop: 4 }}>{error}</Text> : null}
         <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
             <Pressable style={s.backdrop} onPress={() => setOpen(false)}>
-                <Pressable style={[s.pickerSheet, { padding: 16, gap: 12, maxHeight: '90%' }]} onPress={() => {}}>
+                <Pressable style={[s.pickerSheet, { padding: 16, paddingBottom: 16 + overlayBottomInset, gap: 12, maxHeight: '100%' }]} onPress={() => {}}>
                     <View style={[s.row, { justifyContent: 'space-between' }]}>
                         <TouchableOpacity accessibilityLabel={mode === 'month' ? 'Previous year' : 'Previous month'} onPress={() => move(mode === 'month' ? -12 : -1)} style={s.pageBtn}><Text style={s.pageText}>‹</Text></TouchableOpacity>
                         <Text style={{ color: colors.text, fontWeight: '800', fontSize: 16 }}>{mode === 'month' ? view.year : `${MONTHS[view.month]} ${view.year}`}</Text>

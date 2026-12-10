@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { ImageBackground, Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { Button, Field, Notice } from '../components.js';
+import { ImageBackground, Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Button, Field, KeyboardAwareScroll, Notice } from '../components.js';
 import { useStyles, useTheme } from '../theme.js';
 
 export default function LoginScreen({ api, onSignIn, busy, error }) {
@@ -30,8 +30,7 @@ export default function LoginScreen({ api, onSignIn, busy, error }) {
 
     const login = view === 'login';
     const shownError = login ? error : localError;
-    return <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.page }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1 }}>
+    return <KeyboardAwareScroll style={{ backgroundColor: colors.page }} contentContainerStyle={{ flexGrow: 1 }}>
             <ImageBackground source={require('../../assets/login-facility.png')} resizeMode="cover" style={styles.hero}>
                 <View style={styles.overlay} />
                 <View style={styles.brandRow}>
@@ -48,9 +47,9 @@ export default function LoginScreen({ api, onSignIn, busy, error }) {
                 <TouchableOpacity accessibilityLabel={`Switch to ${mode === 'dark' ? 'light' : 'dark'} mode`} onPress={toggleMode} style={styles.modeToggle}><Text style={{ fontSize: 16 }}>{mode === 'dark' ? '☀️' : '🌙'}</Text></TouchableOpacity>
                 <Text style={styles.title}>{login ? 'Sign In to ERP' : 'Reset your password'}</Text>
                 <Text style={styles.subtitle}>{login ? 'Access your Athiera Polymesh LLP account' : 'Enter your work email and we will send a reset link if the account exists.'}</Text>
-                <Field label="Email *" autoCapitalize="none" autoComplete="email" keyboardType="email-address" placeholder="Enter your email" value={email} onChangeText={setEmail} style={{ marginTop: 22 }} />
+                <Field label="Email *" autoCapitalize="none" autoComplete="email" keyboardType="email-address" placeholder="Enter your email" revealBelow={login ? 300 : 150} value={email} onChangeText={setEmail} style={{ marginTop: 22 }} />
                 {login ? <View style={{ marginTop: 14 }}>
-                    <Field label="Password *" autoComplete="password" secureTextEntry={!showPassword} placeholder="Enter password" value={password} onChangeText={setPassword} />
+                    <Field label="Password *" autoComplete="password" secureTextEntry={!showPassword} placeholder="Enter password" revealBelow={150} value={password} onChangeText={setPassword} />
                     <TouchableOpacity accessibilityLabel={showPassword ? 'Hide password' : 'Show password'} onPress={() => setShowPassword((value) => !value)} style={styles.eye}><Text style={{ fontSize: 18 }}>{showPassword ? '🙈' : '👁️'}</Text></TouchableOpacity>
                 </View> : null}
                 {shownError ? <View style={{ marginTop: 14 }}><Notice>{shownError}</Notice></View> : null}
@@ -63,8 +62,7 @@ export default function LoginScreen({ api, onSignIn, busy, error }) {
                 </TouchableOpacity>
                 <Text style={styles.footnote}>Protected by ERP Core authentication</Text>
             </View>
-        </ScrollView>
-    </KeyboardAvoidingView>;
+    </KeyboardAwareScroll>;
 }
 
 const makeStyles = (colors) => StyleSheet.create({

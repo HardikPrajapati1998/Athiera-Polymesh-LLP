@@ -100,13 +100,23 @@ export function KeyValues({ rows }) {
     return <View>{rows.filter(Boolean).map(([key, value], index) => <View key={`${key}-${index}`} style={s.row}><Text style={s.key}>{key}</Text><View style={{ flex: 1, alignItems: 'flex-end' }}>{React.isValidElement(value) ? value : <Text style={s.value}>{dash(value)}</Text>}</View></View>)}</View>;
 }
 
-export function Stat({ title, value, hint, tone }) {
+/** Summary tile; with `onView` it matches the Overview page tiles (tinted card, icon top-right, "View all →"). */
+export function Stat({ title, value, hint, tone, onView, icon, tint }) {
     const { colors } = useTheme();
-    return <Card style={{ flex: 1, minWidth: '45%', gap: 2, padding: 14 }}>
-        <Text style={{ color: colors.muted, fontSize: 12 }}>{title}</Text>
-        <Text style={{ color: tone === 'danger' ? colors.danger : tone === 'success' ? colors.success : colors.text, fontSize: 24, fontWeight: '800' }}>{dash(value)}</Text>
-        {hint ? <Text style={{ color: colors.muted, fontSize: 11 }}>{hint}</Text> : null}
-    </Card>;
+    const valueColor = tone === 'danger' ? colors.danger : tone === 'success' ? colors.success : colors.text;
+    const style = { width: '48%', flexGrow: 1, minWidth: '45%', borderWidth: 1, borderRadius: 20, padding: 14, borderColor: colors.border, backgroundColor: tint ? colors.tints[tint] : colors.surface };
+    const body = <>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <Text style={{ fontSize: 13, fontWeight: '600', color: colors.textSecondary, flexShrink: 1 }}>{title}</Text>
+            {icon ? <Text style={{ fontSize: 18 }}>{icon}</Text> : null}
+        </View>
+        <Text style={{ fontSize: 30, fontWeight: '800', color: valueColor, marginTop: 14 }}>{dash(value)}</Text>
+        {hint ? <Text style={{ color: colors.muted, fontSize: 11, marginTop: 2 }}>{hint}</Text> : null}
+        {onView ? <Text style={{ fontSize: 12, fontWeight: '600', color: colors.muted, marginTop: 6 }}>View all →</Text> : null}
+    </>;
+    return onView
+        ? <TouchableOpacity accessibilityRole="button" accessibilityLabel={`View ${title}`} activeOpacity={0.8} onPress={onView} style={style}>{body}</TouchableOpacity>
+        : <View style={style}>{body}</View>;
 }
 
 export function Section({ title, children, action }) {
