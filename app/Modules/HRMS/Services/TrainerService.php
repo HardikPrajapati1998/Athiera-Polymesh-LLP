@@ -43,7 +43,7 @@ class TrainerService extends ResourceService
 
     protected function scopedQuery(User $user): Builder
     {
-        return $this->scope->constrain(Trainer::query(), $user, 'company_id');
+        return $this->scope->constrainWithOwnCompany(Trainer::query(), $user, 'company_id');
     }
 
     protected function prepareCreate(array $data, User $actor): array

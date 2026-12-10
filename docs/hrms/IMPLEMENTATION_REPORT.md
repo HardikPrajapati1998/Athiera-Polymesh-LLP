@@ -21,7 +21,7 @@ All 16 HRMS submenus are implemented as a modular package under `app/Modules/HRM
 | Dashboard and reports | Personal and organization widgets; 9 reports with CSV/XLSX export |
 | Settings and notifications | Policy values, number sequences, editable notification wording, in-app and email notices |
 
-Numbers at the time of writing: 296 API endpoints, 72 `hrms_` tables, 54 services, 47 policies, 15 HRMS feature-test files.
+Numbers at the time of writing: 301 API endpoints, 73 `hrms_` tables, 54 services, 47 policies, 17 HRMS feature-test files.
 
 ## Design decisions
 
@@ -39,13 +39,16 @@ Numbers at the time of writing: 296 API endpoints, 72 `hrms_` tables, 54 service
 - All HRMS endpoints are rate limited per user (240 per minute); exports are limited to 10 per minute.
 - `composer audit` reports no known vulnerabilities. `route:cache` and `config:cache` both succeed.
 
+## Mobile app
+
+All 18 HRMS menu items have screens in the Expo app (`frontend/apps/mobile/src/hrms`), driven by the same API and permissions as the web app. Dates use a built-in calendar picker (no extra package). Limits: no file downloads (payslip PDFs, certificates, exports), uploads are photos only, employee creation covers required fields only, and per-day training attendance and the hierarchy view are web-only.
+
 ## Known limits
 
-- The mobile app has no HRMS screens yet.
 - Notifications are synchronous. Move to a queue worker if volume grows (the `database` queue is already configured).
-- Candidate and attendance list exports are not implemented; employee, expense and report exports are.
-- Document expiry reminders use their own notification class, so their wording is not editable in settings.
+- Mobile cannot download PDFs or exports; use the web app for those.
 - The frontend has no lockfile in `frontend/`, so `npm audit` could not run; generate one before release.
+- The web and mobile screens were checked through their API traffic (a sweep of every list endpoint plus replayed form payloads), not by clicking through them on a device.
 
 ## Verification
 

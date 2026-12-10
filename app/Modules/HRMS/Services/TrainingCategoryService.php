@@ -39,7 +39,7 @@ class TrainingCategoryService extends ResourceService
 
     protected function scopedQuery(User $user): Builder
     {
-        return $this->scope->constrain(TrainingCategory::query(), $user, 'company_id');
+        return $this->scope->constrainWithOwnCompany(TrainingCategory::query(), $user, 'company_id');
     }
 
     protected function assertWritable(User $actor, array $data, ?Model $model = null): void

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { ActionButton, Button, Card, EmptyState, Field, Notice, PageHeading, Pager, SearchBox, Select, Sheet, StatusBadge, confirmAction, errorMessage } from '../components.js';
+import { ActionButton, Button, Card, EmptyState, Field, Notice, PageHeading, Pager, RowsPerPage, SearchBox, Select, Sheet, StatusBadge, confirmAction, errorMessage } from '../components.js';
 import { useStyles } from '../theme.js';
 
 const emptyForm = { name: '', code: '', module_id: '', description: '', parent_permission_id: '', sort_order: '0' };
@@ -112,6 +112,7 @@ export default function PermissionsScreen({ api, permissions }) {
             <SearchBox placeholder="Search permission key…" value={search} onChangeText={setSearch} />
             <Select placeholder="Module: All" value={moduleFilter} onChange={(value) => { setPage(1); setModuleFilter(value); }} options={[{ value: '', label: 'Module: All' }, ...modules.map((module) => ({ value: module.code, label: module.name }))]} />
             {search || moduleFilter ? <Button small variant="ghost" title="Reset filters" onPress={() => { setSearch(''); setPage(1); setModuleFilter(''); }} /> : null}
+            <RowsPerPage perPage={perPage} onPerPage={(size) => { setPage(1); setPerPage(size); }} />
             <Notice tone="success">{notice}</Notice>
             <Notice>{error}</Notice>
             {visibleRows.map((row, index) => <Card key={row.id} style={{ gap: 6 }}>

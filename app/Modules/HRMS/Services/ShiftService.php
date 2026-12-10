@@ -44,7 +44,7 @@ class ShiftService extends ResourceService
 
     protected function scopedQuery(User $user): Builder
     {
-        return $this->scope->constrain(Shift::query(), $user, 'company_id');
+        return $this->scope->constrainWithOwnCompany(Shift::query(), $user, 'company_id');
     }
 
     protected function assertWritable(User $actor, array $data, ?Model $model = null): void

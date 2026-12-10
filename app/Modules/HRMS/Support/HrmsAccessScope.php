@@ -4,6 +4,7 @@ namespace App\Modules\HRMS\Support;
 
 use App\Core\Access\PermissionService;
 use App\Models\User;
+use App\Modules\HRMS\Models\Employee;
 use App\Modules\HRMS\Models\UserScope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -89,6 +90,28 @@ class HrmsAccessScope
     /**
      * @return Collection<int, UserScope>|null null means unrestricted
      */
+    /**
+     * Like constrain(), but a user with an employee record also sees reference data (leave types, shifts, categories and the like) of their own company,
+     * which they need to fill in their own requests even though they hold no company scope.
+     *
+     * @template TModel of \Illuminate\Database\Eloquent\Model
+     *
+     * @param  Builder<TModel>  $query
+     * @return Builder<TModel>
+     */
+    public function constrainWithOwnCompany(Builder $query, User $user, string $companyColumn): Builder
+    {
+        $own = Employee::query()->where('user_id', $user->getKey())->value('company_id');
+
+        return $query->where(function (Builder $visible) use ($user, $companyColumn, $own): void {
+            $this->constrain($visible, $user, $companyColumn);
+
+            if ($own !== null) {
+                $visible->orWhere($companyColumn, $own);
+            }
+        });
+    }
+
     private function scopesFor(User $user): ?Collection
     {
         if (array_key_exists($user->getKey(), $this->cache)) {

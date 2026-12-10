@@ -11,6 +11,7 @@ import PermissionsScreen from './screens/PermissionsScreen.js';
 import RolesScreen from './screens/RolesScreen.js';
 import SettingsScreen from './screens/SettingsScreen.js';
 import UsersScreen from './screens/UsersScreen.js';
+import { hrmsScreens } from './hrms/index.js';
 
 const DRAWER_WIDTH = Math.min(300, Dimensions.get('window').width * 0.82);
 
@@ -128,6 +129,7 @@ export default function Shell({ account, api, onSignOut }) {
     else if (active === 'Permissions') screen = <PermissionsScreen api={api} permissions={permissions} />;
     else if (active === 'Audit log') screen = <AuditScreen api={api} />;
     else if (active === 'Settings') screen = <SettingsScreen api={api} permissions={permissions} />;
+    else if (hrmsScreens[active]) { const HrmsScreen = hrmsScreens[active]; screen = <HrmsScreen api={api} permissions={permissions} onNavigate={navigate} />; }
 
     return <SafeAreaView style={styles.safe}>
         <StatusBar barStyle={mode === 'dark' ? 'light-content' : 'dark-content'} backgroundColor={colors.header} />

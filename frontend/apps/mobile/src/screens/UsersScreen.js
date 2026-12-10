@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { ActionButton, Badge, Button, Card, Check, EmptyState, Field, Notice, PageHeading, Pager, SearchBox, Select, Sheet, StatusBadge, confirmAction, errorMessage } from '../components.js';
+import { ActionButton, Badge, Button, Card, Check, EmptyState, Field, Notice, PageHeading, Pager, RowsPerPage, SearchBox, Select, Sheet, StatusBadge, confirmAction, errorMessage } from '../components.js';
 import { useStyles } from '../theme.js';
 
 const emptyForm = { name: '', email: '', employee_id: '', password: '', password_confirmation: '' };
@@ -147,6 +147,7 @@ export default function UsersScreen({ api, permissions, account }) {
             <Select placeholder="Status: All" value={statusFilter} onChange={setStatusFilter} options={[{ value: 'all', label: 'Status: All' }, { value: 'active', label: 'Active' }, { value: 'inactive', label: 'Inactive' }]} />
             {filtersDirty ? <Button small variant="ghost" title="Reset filters" onPress={resetFilters} /> : null}
             <Notice tone="success">{notice}</Notice>
+            <RowsPerPage perPage={perPage} onPerPage={(size) => { setPage(1); setPerPage(size); }} />
             <Notice>{error}</Notice>
             {canAssign ? <Card style={{ gap: 10 }}>
                 <Text style={s.title}>Bulk role assignment</Text>

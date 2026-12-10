@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { ActionButton, Badge, Button, Card, Check, Chip, EmptyState, Field, Notice, PageHeading, Pager, SearchBox, Segmented, StatusBadge, ToggleRow, confirmAction, errorMessage } from '../components.js';
+import { ActionButton, Badge, Button, Card, Check, Chip, EmptyState, Field, Notice, PageHeading, Pager, RowsPerPage, SearchBox, Segmented, StatusBadge, ToggleRow, confirmAction, errorMessage } from '../components.js';
 import { useStyles, useTheme } from '../theme.js';
 
 const initialForm = { name: '', slug: '', description: '', is_active: true, permission_ids: [] };
@@ -247,6 +247,7 @@ export default function RolesScreen({ api, permissions }) {
         {permissions.includes('core.roles.create') ? <Button title="+ Create Role" onPress={beginCreate} /> : null}
         <SearchBox placeholder="Search role by name…" value={search} onChangeText={(value) => { setPage(1); setSearch(value); }} />
         {search ? <Button small variant="ghost" title="Reset filters" onPress={() => { setPage(1); setSearch(''); }} /> : null}
+        <RowsPerPage perPage={perPage} onPerPage={(size) => { setPage(1); setPerPage(size); }} />
         <Notice tone="success">{notice}</Notice>
         <Notice>{error}</Notice>
         {roles.map((role, index) => <Card key={role.id} style={{ gap: 6 }}>

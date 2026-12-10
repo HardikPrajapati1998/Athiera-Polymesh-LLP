@@ -329,7 +329,11 @@ class LeaveApplicationService
             throw ValidationException::withMessages(['from_date' => "{$type->name} needs at least {$type->min_notice_days} days' notice."]);
         }
 
-        $days = $session !== null ? 0.5 : $this->chargeableDays($employee, $type, $from, $to);
+        $days = $this->chargeableDays($employee, $type, $from, $to);
+
+        if ($days > 0 && $session !== null) {
+            $days = 0.5;
+        }
 
         if ($days <= 0) {
             throw ValidationException::withMessages(['from_date' => 'The selected dates are all holidays or weekly offs.']);

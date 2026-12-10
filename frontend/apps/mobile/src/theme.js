@@ -55,7 +55,7 @@ export function buildColors(theme = defaultTheme, mode = 'light') {
 
 export const radius = { sm: 10, md: 14, lg: 20 };
 
-export const navIcons = { overview: '🏠', users: '👥', roles: '🛡️', modules: '🧩', permissions: '🔑', audit: '🕒', settings: '⚙️', admin: '💼' };
+export const navIcons = { overview: '🏠', users: '👥', roles: '🛡️', modules: '🧩', permissions: '🔑', audit: '🕒', settings: '⚙️', admin: '💼', bank: '🏦', lock: '🔒' };
 
 export const ThemeContext = createContext(null);
 

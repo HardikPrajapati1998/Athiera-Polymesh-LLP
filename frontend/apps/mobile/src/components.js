@@ -199,7 +199,7 @@ export function Chip({ label, onPress }) {
     return <TouchableOpacity onPress={onPress} style={s.chip}><Text style={s.chipText}>{label}</Text></TouchableOpacity>;
 }
 
-export function Pager({ page, lastPage, total, perPage, count, loading, onPage, onPerPage }) {
+export function Pager({ page, lastPage, total, perPage, count, loading, onPage }) {
     const s = useStyles(factory);
     const numbers = [];
     for (let number = Math.max(1, page - 1); number <= Math.min(lastPage, page + 1); number += 1) numbers.push(number);
@@ -211,7 +211,15 @@ export function Pager({ page, lastPage, total, perPage, count, loading, onPage, 
             {numbers.map((number) => <TouchableOpacity key={number} disabled={loading} onPress={() => onPage(number)} style={[s.pageBtn, number === page && s.pageBtnOn]}><Text style={[s.pageText, number === page && { color: '#fff' }]}>{number}</Text></TouchableOpacity>)}
             <TouchableOpacity accessibilityLabel="Next page" disabled={page >= lastPage || loading} onPress={() => onPage(page + 1)} style={[s.pageBtn, (page >= lastPage || loading) && s.disabled]}><Text style={s.pageText}>›</Text></TouchableOpacity>
         </View> : null}
-        {onPerPage ? <View style={{ width: 150 }}><Select label="Rows per page" value={perPage} onChange={onPerPage} options={[5, 10, 20, 25, 50, 100].map((size) => ({ value: size, label: String(size) }))} /></View> : null}
+    </View>;
+}
+
+/** Compact "Rows per page" control, placed above a list. */
+export function RowsPerPage({ perPage, onPerPage }) {
+    const s = useStyles(factory);
+    return <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+        <Text style={s.muted}>Rows per page</Text>
+        <View style={{ width: 110 }}><Select value={perPage} onChange={onPerPage} options={[5, 10, 20, 25, 50, 100].map((size) => ({ value: size, label: String(size) }))} /></View>
     </View>;
 }
 
@@ -235,4 +243,91 @@ export function ActionButton({ label, onPress, tone = 'default', disabled }) {
     return <TouchableOpacity accessibilityRole="button" disabled={disabled} onPress={onPress} style={{ borderWidth: 1, borderColor: tone === 'danger' ? colors.danger : colors.border, borderRadius: 10, paddingHorizontal: 12, height: 36, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.4 : 1 }}>
         <Text style={{ color: tone === 'danger' ? colors.danger : colors.primary, fontWeight: '700', fontSize: 13 }}>{label}</Text>
     </TouchableOpacity>;
+}
+
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const pad = (number) => String(number).padStart(2, '0');
+const isoDate = (year, month, day) => `${year}-${pad(month + 1)}-${pad(day)}`;
+
+/**
+ * Tap-to-pick calendar. `mode` is 'date' (YYYY-MM-DD), 'month' (YYYY-MM) or 'datetime' (YYYY-MM-DD HH:MM).
+ * Works without a native date-picker package, so it behaves the same on Android and iOS.
+ */
+export function DateField({ label, required, value, onChange, mode = 'date', error, placeholder, disabled }) {
+    const s = useStyles(factory);
+    const { colors } = useTheme();
+    const [open, setOpen] = useState(false);
+    const text = String(value ?? '');
+    const today = new Date();
+    const parsed = /^(\d{4})-(\d{2})(?:-(\d{2}))?(?: (\d{2}):(\d{2}))?/.exec(text);
+    const [view, setView] = useState({ year: today.getFullYear(), month: today.getMonth() });
+    const [pickedDay, setPickedDay] = useState(null);
+    const [time, setTime] = useState('09:00');
+
+    function show() {
+        if (disabled) return;
+        setView(parsed ? { year: Number(parsed[1]), month: Number(parsed[2]) - 1 } : { year: today.getFullYear(), month: today.getMonth() });
+        setPickedDay(parsed && parsed[3] ? isoDate(Number(parsed[1]), Number(parsed[2]) - 1, Number(parsed[3])) : null);
+        setTime(parsed && parsed[4] ? `${parsed[4]}:${parsed[5]}` : '09:00');
+        setOpen(true);
+    }
+
+    function commit(date, clock) {
+        onChange(mode === 'datetime' ? `${date} ${clock}` : date);
+        setOpen(false);
+    }
+
+    const first = new Date(view.year, view.month, 1).getDay();
+    const days = new Date(view.year, view.month + 1, 0).getDate();
+    const cells = [...Array(first).fill(null), ...Array.from({ length: days }, (_, index) => index + 1)];
+    const selected = pickedDay ?? (parsed && parsed[3] ? isoDate(Number(parsed[1]), Number(parsed[2]) - 1, Number(parsed[3])) : null);
+    const todayIso = isoDate(today.getFullYear(), today.getMonth(), today.getDate());
+    const move = (months) => setView((current) => { const next = new Date(current.year, current.month + months, 1); return { year: next.getFullYear(), month: next.getMonth() }; });
+    const validTime = /^([01]\d|2[0-3]):[0-5]\d$/.test(time);
+
+    return <View>
+        {label ? <Text style={s.label}>{label}{required ? <Text style={{ color: colors.danger }}> *</Text> : null}</Text> : null}
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={label ?? 'Pick a date'} disabled={disabled} onPress={show} style={[s.selectBox, error && { borderColor: colors.danger }, disabled && s.disabled]}>
+            <Text style={[s.selectText, !text && s.selectPlaceholder]} numberOfLines={1}>{text || placeholder || (mode === 'month' ? 'Select month' : mode === 'datetime' ? 'Select date and time' : 'Select date')}</Text>
+            <Text style={{ fontSize: 16 }}>📅</Text>
+        </TouchableOpacity>
+        {error ? <Text style={{ color: colors.danger, fontSize: 12, marginTop: 4 }}>{error}</Text> : null}
+        <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
+            <Pressable style={s.backdrop} onPress={() => setOpen(false)}>
+                <Pressable style={[s.pickerSheet, { padding: 16, gap: 12, maxHeight: '90%' }]} onPress={() => {}}>
+                    <View style={[s.row, { justifyContent: 'space-between' }]}>
+                        <TouchableOpacity accessibilityLabel={mode === 'month' ? 'Previous year' : 'Previous month'} onPress={() => move(mode === 'month' ? -12 : -1)} style={s.pageBtn}><Text style={s.pageText}>‹</Text></TouchableOpacity>
+                        <Text style={{ color: colors.text, fontWeight: '800', fontSize: 16 }}>{mode === 'month' ? view.year : `${MONTHS[view.month]} ${view.year}`}</Text>
+                        <TouchableOpacity accessibilityLabel={mode === 'month' ? 'Next year' : 'Next month'} onPress={() => move(mode === 'month' ? 12 : 1)} style={s.pageBtn}><Text style={s.pageText}>›</Text></TouchableOpacity>
+                    </View>
+                    {mode !== 'month' ? <View style={[s.row, { justifyContent: 'space-between' }]}>
+                        <TouchableOpacity onPress={() => move(-12)}><Text style={{ color: colors.primary, fontWeight: '700' }}>« Year</Text></TouchableOpacity>
+                        <TouchableOpacity onPress={() => move(12)}><Text style={{ color: colors.primary, fontWeight: '700' }}>Year »</Text></TouchableOpacity>
+                    </View> : null}
+                    {mode === 'month' ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{MONTHS.map((name, index) => {
+                        const on = parsed && Number(parsed[1]) === view.year && Number(parsed[2]) === index + 1;
+                        return <TouchableOpacity key={name} onPress={() => { onChange(`${view.year}-${pad(index + 1)}`); setOpen(false); }} style={[s.pageBtn, { width: '31%', height: 44 }, on && s.pageBtnOn]}><Text style={[s.pageText, on && { color: '#fff' }]}>{name.slice(0, 3)}</Text></TouchableOpacity>;
+                    })}</View> : <>
+                        <View style={{ flexDirection: 'row' }}>{['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((day, index) => <Text key={index} style={{ width: '14.28%', textAlign: 'center', color: colors.muted, fontWeight: '700', fontSize: 12 }}>{day}</Text>)}</View>
+                        <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{cells.map((day, index) => {
+                            if (day === null) return <View key={`blank-${index}`} style={{ width: '14.28%', height: 42 }} />;
+                            const iso = isoDate(view.year, view.month, day);
+                            const on = iso === selected;
+                            return <TouchableOpacity key={iso} accessibilityLabel={iso} onPress={() => (mode === 'datetime' ? setPickedDay(iso) : commit(iso))} style={{ width: '14.28%', height: 42, alignItems: 'center', justifyContent: 'center' }}>
+                                <View style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? colors.primary : 'transparent', borderWidth: iso === todayIso && !on ? 1 : 0, borderColor: colors.primary }}>
+                                    <Text style={{ color: on ? '#fff' : colors.text, fontWeight: on ? '800' : '500' }}>{day}</Text>
+                                </View>
+                            </TouchableOpacity>;
+                        })}</View>
+                    </>}
+                    {mode === 'datetime' ? <Field label="Time (HH:MM, 24-hour)" value={time} onChangeText={setTime} placeholder="09:00" keyboardType="numbers-and-punctuation" error={validTime ? undefined : 'Use HH:MM, for example 14:30'} /> : null}
+                    <View style={[s.row, { gap: 10 }]}>
+                        {mode !== 'month' ? <Button style={{ flex: 1 }} small variant="secondary" title="Today" onPress={() => (mode === 'datetime' ? setPickedDay(todayIso) : commit(todayIso))} /> : null}
+                        {!required ? <Button style={{ flex: 1 }} small variant="secondary" title="Clear" onPress={() => { onChange(''); setOpen(false); }} /> : null}
+                        {mode === 'datetime' ? <Button style={{ flex: 1 }} small title="Done" disabled={!selected || !validTime} onPress={() => commit(selected, time)} /> : null}
+                    </View>
+                </Pressable>
+            </Pressable>
+        </Modal>
+    </View>;
 }

@@ -155,8 +155,16 @@ textarea {
     transition: background-color 150ms ease;
 }
 
-.erp-table-wrap td button:hover:not(:disabled) {
+.erp-table-wrap td button:hover:not(:disabled):not([class*='bg-rose-600']):not([class*='bg-[var(--erp-primary)]']) {
     background: color-mix(in srgb, var(--erp-primary) 8%, var(--erp-surface));
+}
+
+.erp-table-wrap td button[class*='bg-rose-600']:hover:not(:disabled) {
+    background: var(--color-rose-700, #be123c);
+}
+
+.erp-table-wrap td button[class*='bg-[var(--erp-primary)]']:hover:not(:disabled) {
+    background: var(--erp-primary-hover);
 }
 
 .erp-table-wrap td button:disabled {

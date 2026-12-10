@@ -39,7 +39,7 @@ class HolidayService extends ResourceService
 
     protected function scopedQuery(User $user): Builder
     {
-        return $this->scope->constrain(Holiday::query(), $user, 'company_id', 'branch_id');
+        return $this->scope->constrainWithOwnCompany(Holiday::query(), $user, 'company_id');
     }
 
     protected function ordering(Builder $query): Builder

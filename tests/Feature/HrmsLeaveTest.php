@@ -109,6 +109,9 @@ class HrmsLeaveTest extends TestCase
         $this->postJson(self::BASE.'/leave-applications', $this->application(['from_date' => '2026-12-17', 'half_day_session' => 'first', 'to_date' => '2026-12-17']))->assertStatus(422);
         $this->postJson(self::BASE.'/leave-applications', $this->application(['from_date' => '2026-12-17', 'half_day_session' => 'second', 'to_date' => '2026-12-17']))->assertCreated();
 
+        $this->postJson(self::BASE.'/leave-applications', $this->application(['from_date' => '2026-12-14', 'to_date' => '2026-12-14', 'half_day_session' => 'first']))->assertStatus(422)->assertJsonValidationErrors('from_date');
+        $this->postJson(self::BASE.'/leave-applications', $this->application(['from_date' => '2026-12-13', 'to_date' => '2026-12-13', 'half_day_session' => 'first']))->assertStatus(422)->assertJsonValidationErrors('from_date');
+
         $notice = $this->leaveType('PL', ['days_per_year' => 10, 'min_notice_days' => 15]);
         $this->grant($this->employee, 10, $notice);
         $this->postJson(self::BASE.'/leave-applications', $this->application(['leave_type_id' => $notice->id, 'from_date' => '2026-12-21']))->assertStatus(422)->assertJsonValidationErrors('from_date');

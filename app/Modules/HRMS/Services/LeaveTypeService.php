@@ -41,7 +41,7 @@ class LeaveTypeService extends ResourceService
 
     protected function scopedQuery(User $user): Builder
     {
-        return $this->scope->constrain(LeaveType::query(), $user, 'company_id');
+        return $this->scope->constrainWithOwnCompany(LeaveType::query(), $user, 'company_id');
     }
 
     protected function assertWritable(User $actor, array $data, ?Model $model = null): void

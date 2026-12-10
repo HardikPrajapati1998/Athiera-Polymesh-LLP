@@ -1,0 +1,56 @@
+import React, { useState } from 'react';
+import { Page, ResourceList, Tabs, formatDate, formatDateTime, has, label, money } from './kit.js';
+
+const CANDIDATE_STATUSES = ['applied', 'shortlisted', 'interview_scheduled', 'interviewed', 'selected', 'offered', 'hired', 'rejected'];
+const lookup = (endpoint, text = (row) => row.name, params) => ({ endpoint, label: text, params });
+const EMPLOYMENT = ['full_time', 'part_time', 'contract', 'intern', 'consultant'].map((value) => ({ value, label: label(value) }));
+
+export default function RecruitmentScreen({ api, permissions }) {
+    const can = (code) => has(permissions, code);
+    const tabs = [can('job-requisitions.view') && 'Requisitions', can('job-requisitions.view') && 'Postings', can('candidates.view') && 'Candidates', can('interviews.view') && 'Interviews', can('offers.view') && 'Offers'].filter(Boolean);
+    const [tab, setTab] = useState(tabs[0]);
+
+    return <Page title="Recruitment" breadcrumb={`HRMS / Recruitment / ${tab ?? ''}`} description="Requisitions, postings, candidates, interviews and offers.">
+        <Tabs tabs={tabs} value={tab} onChange={setTab} />
+        {tab === 'Requisitions' ? <ResourceList api={api} endpoint="recruitment/requisitions" statuses={['draft', 'pending_approval', 'approved', 'rejected', 'closed']} emptyTitle="No requisitions"
+            create={can('job-requisitions.create') ? { label: 'Add requisition', title: 'New requisition', path: 'recruitment/requisitions', done: 'Requisition created as draft.', fields: [
+                { name: 'company_id', label: 'Company', type: 'select', required: true, lookup: lookup('companies') }, { name: 'department_id', label: 'Department', type: 'select', required: true, lookup: lookup('departments') },
+                { name: 'designation_id', label: 'Designation', type: 'select', required: true, lookup: lookup('designations') }, { name: 'title', label: 'Title', required: true }, { name: 'vacancies', label: 'Vacancies', type: 'number', required: true },
+                { name: 'employment_type', label: 'Employment type', type: 'select', required: true, options: EMPLOYMENT }, { name: 'description', label: 'Description', type: 'textarea' }, { name: 'closing_date', label: 'Closing date', type: 'date' }] } : undefined}
+            item={(row) => ({ title: `${row.requisition_code} · ${row.title}`, subtitle: `${row.department?.name ?? ''} · ${row.vacancies} vacancy(ies)`, meta: `${row.candidates_count ?? 0} applicants`, status: row.status })}
+            details={(row) => [['Code', row.requisition_code], ['Company', row.company?.name], ['Department', row.department?.name], ['Designation', row.designation?.name], ['Vacancies', row.vacancies], ['Filled', row.filled], ['Type', label(row.employment_type)], ['Closing date', formatDate(row.closing_date)], ['Description', row.description], ['Decision note', row.decision_note]]}
+            actions={(row) => [
+                row.status === 'draft' && can('job-requisitions.update') && { label: 'Submit for approval', path: (item) => `recruitment/requisitions/${item.id}/submit`, confirm: 'Submit this requisition?', done: 'Submitted.' },
+                row.status === 'pending_approval' && can('job-requisitions.approve') && { label: 'Approve', path: (item) => `recruitment/requisitions/${item.id}/approve`, note: { title: 'Approve requisition' }, done: 'Requisition approved.' },
+                row.status === 'pending_approval' && can('job-requisitions.reject') && { label: 'Reject', tone: 'danger', path: (item) => `recruitment/requisitions/${item.id}/reject`, note: { title: 'Reject requisition', required: true }, done: 'Requisition rejected.' },
+                row.status === 'approved' && can('job-requisitions.update') && { label: 'Close', tone: 'danger', path: (item) => `recruitment/requisitions/${item.id}/close`, confirm: 'Close this requisition?', done: 'Requisition closed.' },
+            ]} /> : null}
+        {tab === 'Postings' ? <ResourceList api={api} endpoint="recruitment/postings" statuses={['draft', 'published', 'closed']} emptyTitle="No job postings"
+            item={(row) => ({ title: row.title, subtitle: [row.location, row.channel].filter(Boolean).join(' · '), meta: row.closes_at ? `Closes ${formatDate(row.closes_at)}` : undefined, status: row.status })}
+            details={(row) => [['Requisition', row.requisition?.requisition_code], ['Location', row.location], ['Channel', row.channel], ['Posted', formatDate(row.posted_at)], ['Closes', formatDate(row.closes_at)], ['Description', row.description]]}
+            actions={(row) => [
+                row.status === 'draft' && can('job-requisitions.update') && { label: 'Publish', path: (item) => `recruitment/postings/${item.id}/publish`, done: 'Posting published.' },
+                row.status === 'published' && can('job-requisitions.update') && { label: 'Close posting', tone: 'danger', path: (item) => `recruitment/postings/${item.id}/close`, confirm: 'Close this posting?', done: 'Posting closed.' },
+            ]} /> : null}
+        {tab === 'Candidates' ? <ResourceList api={api} endpoint="candidates" statuses={CANDIDATE_STATUSES} emptyTitle="No candidates"
+            create={can('candidates.create') ? { label: 'Add candidate', title: 'Add candidate', path: 'candidates', done: 'Candidate registered.', fields: [
+                { name: 'requisition_id', label: 'Requisition', type: 'select', required: true, lookup: lookup('recruitment/requisitions', (row) => `${row.requisition_code} · ${row.title}`, { status: 'approved' }) },
+                { name: 'first_name', label: 'First name', required: true }, { name: 'last_name', label: 'Last name', required: true }, { name: 'email', label: 'Email', type: 'email', required: true }, { name: 'mobile', label: 'Mobile', required: true },
+                { name: 'source', label: 'Source' }, { name: 'total_experience_years', label: 'Experience (years)', type: 'number' }, { name: 'notes', label: 'Notes', type: 'textarea' }] } : undefined}
+            item={(row) => ({ title: `${row.full_name} · ${row.candidate_code}`, subtitle: row.requisition?.title, meta: [row.email, row.mobile].filter(Boolean).join(' · '), status: row.status })}
+            details={(row) => [['Candidate', row.candidate_code], ['Name', row.full_name], ['Email', row.email], ['Mobile', row.mobile], ['Requisition', row.requisition?.title], ['Source', row.source], ['Experience', row.total_experience_years ? `${row.total_experience_years} yrs` : null], ['Current employer', row.current_company], ['Resume', row.has_resume ? row.resume_name : 'Not uploaded'], ['Notes', row.notes], ['Employee', row.employee?.full_name]]}
+            actions={(row) => [
+                can('candidates.update') && !['hired', 'rejected'].includes(row.status) && { label: 'Move to status', path: (item) => `candidates/${item.id}/status`, done: 'Status updated.', form: { title: 'Move candidate', fields: [{ name: 'status', label: 'Status', type: 'select', required: true, options: CANDIDATE_STATUSES.filter((value) => value !== row.status).map((value) => ({ value, label: label(value) })) }, { name: 'note', label: 'Note' }] } },
+                can('candidates.update') && ['shortlisted', 'interview_scheduled', 'interviewed'].includes(row.status) && { label: 'Schedule interview', path: (item) => `candidates/${item.id}/interviews`, done: 'Interview scheduled.', form: { title: 'Schedule interview', fields: [{ name: 'round_name', label: 'Round name', required: true }, { name: 'mode', label: 'Mode', type: 'select', required: true, options: ['in_person', 'phone', 'video'].map((value) => ({ value, label: label(value) })) }, { name: 'scheduled_at', label: 'Interview date and time', type: 'datetime', required: true }, { name: 'duration_minutes', label: 'Duration (minutes)', type: 'number' }, { name: 'location', label: 'Location / link' }, { name: 'interviewer_id', label: 'Interviewer', type: 'select', lookup: lookup('employees', (employee) => employee.full_name) }] } },
+                can('candidates.convert') && row.status === 'offered' && !row.employee_id && { label: 'Convert to employee', path: (item) => `candidates/${item.id}/convert`, confirm: 'Create an employee record from this candidate?', done: 'Converted to employee.' },
+            ]} /> : null}
+        {tab === 'Interviews' ? <ResourceList api={api} endpoint="recruitment/interviews" params={{ mine: has(permissions, 'interviews.create') ? undefined : 1 }} statuses={['scheduled', 'completed', 'cancelled']} searchable={false} emptyTitle="No interviews"
+            item={(row) => ({ title: `${row.candidate?.full_name ?? ''} · Round ${row.round}`, subtitle: `${formatDateTime(row.scheduled_at)} · ${label(row.mode)}`, meta: row.interviewer?.full_name ? `Interviewer: ${row.interviewer.full_name}` : undefined, status: row.status })}
+            details={(row) => [['Candidate', row.candidate?.full_name], ['Round', `${row.round} · ${row.round_name}`], ['When', formatDateTime(row.scheduled_at)], ['Duration', `${row.duration_minutes} min`], ['Location', row.location], ['Interviewer', row.interviewer?.full_name], ['Rating', row.rating], ['Recommendation', label(row.recommendation)], ['Feedback', row.feedback]]}
+            actions={(row) => (row.status === 'scheduled' ? [{ label: 'Submit feedback', path: (item) => `recruitment/interviews/${item.id}/feedback`, done: 'Feedback saved.', form: { title: 'Interview feedback', fields: [{ name: 'rating', label: 'Rating (1-5)', type: 'number', required: true }, { name: 'recommendation', label: 'Recommendation', type: 'select', required: true, options: ['hire', 'hold', 'reject'].map((value) => ({ value, label: label(value) })) }, { name: 'feedback', label: 'Feedback', type: 'textarea', required: true }] } }] : [])} /> : null}
+        {tab === 'Offers' ? <ResourceList api={api} endpoint="recruitment/offers" statuses={['draft', 'pending_approval', 'approved', 'sent', 'accepted', 'declined', 'withdrawn']} searchable={false} emptyTitle="No offers"
+            item={(row) => ({ title: `${row.candidate?.full_name ?? ''} · ${row.designation?.name ?? ''}`, subtitle: row.ctc_hidden ? 'CTC hidden' : `CTC ${money(row.offered_ctc)}`, meta: `Joining ${formatDate(row.joining_date)}`, status: row.status })}
+            details={(row) => [['Candidate', row.candidate?.full_name], ['Department', row.department?.name], ['Designation', row.designation?.name], ['Branch', row.branch?.name], ['Employment', label(row.employment_type)], ['Offered CTC', row.ctc_hidden ? 'Hidden' : money(row.offered_ctc)], ['Joining date', formatDate(row.joining_date)], ['Expires', formatDate(row.expires_on)], ['Notes', row.notes]]}
+            actions={(row) => ({ draft: [['submit', 'Submit for approval']], pending_approval: [['approve', 'Approve'], ['reject', 'Reject']], approved: [['send', 'Send to candidate']], sent: [['accept', 'Mark accepted'], ['decline', 'Mark declined'], ['withdraw', 'Withdraw']] }[row.status] ?? []).map(([action, text]) => ({ label: text, tone: ['reject', 'decline', 'withdraw'].includes(action) ? 'danger' : undefined, path: (item) => `recruitment/offers/${item.id}/${action}`, confirm: `${text}?`, done: `${text} done.` }))} /> : null}
+    </Page>;
+}

@@ -39,7 +39,7 @@ class DocumentCategoryService extends ResourceService
 
     protected function scopedQuery(User $user): Builder
     {
-        return $this->scope->constrain(DocumentCategory::query(), $user, 'company_id');
+        return $this->scope->constrainWithOwnCompany(DocumentCategory::query(), $user, 'company_id');
     }
 
     protected function assertWritable(User $actor, array $data, ?Model $model = null): void

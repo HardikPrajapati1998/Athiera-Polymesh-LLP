@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Badge, Button, Card, EmptyState, Notice, PageHeading, Pager, SearchBox, Select, errorMessage } from '../components.js';
+import { Badge, Button, Card, EmptyState, Notice, PageHeading, Pager, RowsPerPage, SearchBox, Select, errorMessage } from '../components.js';
 import { useStyles } from '../theme.js';
 
 const moduleOf = (row) => row.subject_type?.split('\\').pop() ?? '-';
@@ -54,6 +54,7 @@ export default function AuditScreen({ api }) {
         <Select placeholder="Module: All" value={moduleFilter} onChange={setModuleFilter} options={[{ value: '', label: 'Module: All' }, ...moduleOptions.map((item) => ({ value: item, label: item }))]} />
         <Select placeholder="Action: All" value={actionFilter} onChange={(value) => { setPage(1); setActionFilter(value); }} options={[{ value: '', label: 'Action: All' }, ...actionOptions.map((item) => ({ value: item, label: item }))]} />
         {search || actionFilter || moduleFilter ? <Button small variant="ghost" title="Reset filters" onPress={() => { setSearch(''); setActionFilter(''); setModuleFilter(''); setPage(1); }} /> : null}
+        <RowsPerPage perPage={perPage} onPerPage={(size) => { setPage(1); setPerPage(size); }} />
         <Notice>{error}</Notice>
         {visibleRows.map((row) => <Card key={row.id} style={{ gap: 6 }}>
             <View style={s.top}><Badge tone={/delete|deactivate|remove|fail/i.test(row.action) ? 'danger' : /create|login|activate|assign/i.test(row.action) ? 'success' : 'brand'}>{String(row.action).toUpperCase()}</Badge><Text style={s.meta}>{row.ip_address ?? '-'}</Text></View>
