@@ -16,5 +16,7 @@ class DatabaseSeeder extends Seeder
     {
         $this->call(CoreAccessSeeder::class);
         $this->call(HrmsAccessSeeder::class);
+        $this->call(ErpAccessSeeder::class);
+        $this->call(ErpBaselineSeeder::class);
     }
 }

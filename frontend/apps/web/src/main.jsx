@@ -25,6 +25,7 @@ import LeavePage from './pages/hrms/LeavePage.jsx';
 import OnboardingPage from './pages/hrms/OnboardingPage.jsx';
 import RecruitmentPage from './pages/hrms/RecruitmentPage.jsx';
 import OrganizationPage from './pages/hrms/OrganizationPage.jsx';
+import ErpPages from './pages/erp/ErpPages.jsx';
 import EmployeePages from './pages/hrms/employees/EmployeePages.jsx';
 import { filterNavigationByPermission, flatNavigation, navigationGroups } from '../../../packages/navigation/index.js';
 import { applyTheme, readSavedMode, saveMode } from './theme/theme-manager.js';
@@ -40,8 +41,8 @@ const resourceMap = {
 };
 
 function Dashboard({ account, api, onSignOut, theme, brand, mode, onSaveTheme, onSaveBrand, onToggleTheme }) {
-    const [active, setActive] = useState('Overview');
     const permissions = account.permissions ?? [];
+    const [active, setActive] = useState(() => (permissions.includes('erp.dashboard.view') ? 'ERP Dashboard' : 'Overview'));
     const visibleNavigationGroups = filterNavigationByPermission(navigationGroups, permissions);
 
     return <MainLayout account={account} active={active} navigationGroups={visibleNavigationGroups} api={api} mode={mode} brand={brand} onToggleTheme={onToggleTheme} onSignOut={onSignOut} onNavigate={setActive}>
@@ -68,6 +69,7 @@ function Dashboard({ account, api, onSignOut, theme, brand, mode, onSaveTheme, o
                                     : active === 'HRMS Leave' ? <LeavePage api={api} permissions={permissions} />
                                     : active === 'HRMS Onboarding' ? <OnboardingPage api={api} permissions={permissions} />
                                     : active === 'HRMS Profile' ? <EmployeePages api={api} permissions={permissions} self />
+                            : active.startsWith('ERP ') ? <ErpPages api={api} permissions={permissions} active={active} onNavigate={setActive} />
                             : <ManagementPage api={api} active={active} permissions={permissions} theme={theme} brand={brand} mode={mode} onToggleMode={onToggleTheme} onSaveTheme={onSaveTheme} onSaveBrand={onSaveBrand} />}
     </MainLayout>;
 }

@@ -8,17 +8,21 @@
  */
 export const navigationGroups = [
     {
-        key: 'administration',
-        title: 'Administration',
-        icon: 'admin',
+        key: 'erp',
+        title: 'Manufacturing ERP',
+        icon: 'bank',
         items: [
-            { label: 'Overview', title: 'Overview', icon: 'overview', permission: null },
-            { label: 'Users', title: 'User Management', icon: 'users', permission: 'core.users.view' },
-            { label: 'Roles', title: 'Role Management', icon: 'roles', permission: 'core.roles.view' },
-            { label: 'Modules', title: 'Module Management', icon: 'modules', permission: 'core.modules.view' },
-            { label: 'Permissions', title: 'Permission Management', icon: 'permissions', permission: 'core.permissions.view' },
-            { label: 'Audit log', title: 'Audit Logs', icon: 'audit', permission: 'core.audit-logs.view' },
-            { label: 'Settings', title: 'Settings', icon: 'settings', permission: 'core.settings.view' },
+            { label: 'ERP Dashboard', title: 'ERP Dashboard', icon: 'overview', permission: 'erp.dashboard.view' },
+            { label: 'ERP Masters', title: 'Masters', icon: 'modules', permission: 'erp.items.view' },
+            { label: 'ERP Sales', title: 'Sales', icon: 'bank', permission: 'erp.sales-orders.view' },
+            { label: 'ERP Purchase', title: 'Purchase', icon: 'bank', permission: 'erp.purchase-orders.view' },
+            { label: 'ERP Inventory', title: 'Inventory', icon: 'modules', permission: 'erp.stock.view' },
+            { label: 'ERP Planning', title: 'Planning', icon: 'audit', permission: 'erp.work-orders.view' },
+            { label: 'ERP Production', title: 'Production', icon: 'settings', permission: 'erp.production-entries.view' },
+            { label: 'ERP Quality', title: 'Quality', icon: 'audit', permission: 'erp.qc-inspections.view' },
+            { label: 'ERP Maintenance', title: 'Maintenance', icon: 'settings', permission: 'erp.breakdowns.view' },
+            { label: 'ERP Dispatch', title: 'Dispatch', icon: 'users', permission: 'erp.dispatches.view' },
+            { label: 'ERP Costing', title: 'Costing & Reports', icon: 'bank', permission: 'erp.costing.view' },
         ],
     },
     {
@@ -44,6 +48,20 @@ export const navigationGroups = [
             { label: 'HRMS Reports', title: 'Reports', icon: 'audit', permission: 'hrms.reports.view' },
             { label: 'HRMS Settings', title: 'Settings', icon: 'settings', permission: 'hrms.settings.view' },
             { label: 'HRMS Profile', title: 'My Profile', icon: 'overview', permission: 'hrms.profile.view' },
+        ],
+    },
+    {
+        key: 'administration',
+        title: 'Administration',
+        icon: 'admin',
+        items: [
+            { label: 'Overview', title: 'Overview', icon: 'overview', permission: null },
+            { label: 'Users', title: 'User Management', icon: 'users', permission: 'core.users.view' },
+            { label: 'Roles', title: 'Role Management', icon: 'roles', permission: 'core.roles.view' },
+            { label: 'Modules', title: 'Module Management', icon: 'modules', permission: 'core.modules.view' },
+            { label: 'Permissions', title: 'Permission Management', icon: 'permissions', permission: 'core.permissions.view' },
+            { label: 'Audit log', title: 'Audit Logs', icon: 'audit', permission: 'core.audit-logs.view' },
+            { label: 'Settings', title: 'Settings', icon: 'settings', permission: 'core.settings.view' },
         ],
     },
 ];
