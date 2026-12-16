@@ -170,3 +170,13 @@ textarea {
 .erp-table-wrap td button:disabled {
     cursor: not-allowed;
 }
+
+/* Tailwind v4 resets buttons to the default cursor; show a pointer on every enabled clickable control. */
+button:not(:disabled),
+[role="button"]:not([aria-disabled="true"]),
+summary,
+select:not(:disabled),
+input[type="checkbox"]:not(:disabled),
+input[type="radio"]:not(:disabled) {
+    cursor: pointer;
+}

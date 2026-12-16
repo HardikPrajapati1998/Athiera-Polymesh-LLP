@@ -18,6 +18,7 @@ export default function UserRoleAssignmentPage({ api, permissions, account }) {
     const [showForm, setShowForm] = useState(false);
     const [userForm, setUserForm] = useState({ name: '', email: '', employee_id: '', password: '', password_confirmation: '' });
     const [savingUser, setSavingUser] = useState(false);
+    const [formError, setFormError] = useState('');
     const [loading, setLoading] = useState(true);
     const [working, setWorking] = useState(false);
     const [error, setError] = useState('');
@@ -89,13 +90,14 @@ export default function UserRoleAssignmentPage({ api, permissions, account }) {
             ? { name: user.name, email: user.email, employee_id: user.employee_id ?? '' }
             : { name: '', email: '', employee_id: '', password: '', password_confirmation: '' });
         setShowForm(true);
+        setFormError('');
         setError('');
     }
 
     async function saveUser(event) {
         event.preventDefault();
         setSavingUser(true);
-        setError('');
+        setFormError('');
         try {
             await api.request(editingUser ? `/api/v1/users/${editingUser.id}` : '/api/v1/users', {
                 method: editingUser ? 'PUT' : 'POST',
@@ -106,7 +108,7 @@ export default function UserRoleAssignmentPage({ api, permissions, account }) {
             setEditingUser(null);
             await load();
         } catch (exception) {
-            setError(exception.message);
+            setFormError(Object.values(exception.errors ?? {}).flat()[0] ?? exception.message);
         } finally {
             setSavingUser(false);
         }
@@ -135,6 +137,7 @@ export default function UserRoleAssignmentPage({ api, permissions, account }) {
         {notice && <Alert tone="success">{notice}</Alert>}
         {error && <Alert>{error}</Alert>}
         {showForm && <FormModal label="User form" onClose={() => setShowForm(false)}><form onSubmit={saveUser} className="grid gap-4 sm:grid-cols-2"><h2 className="text-lg font-semibold sm:col-span-2">{editingUser ? `Edit ${editingUser.name}` : 'Create a user account'}</h2>
+            {formError && <div className="sm:col-span-2" role="alert"><Alert>{formError}</Alert></div>}
             <TextField label="Name" name="name" required maxLength={255} value={userForm.name} onChange={(event) => setUserForm((current) => ({ ...current, name: event.target.value }))} />
             <TextField label="Email" name="email" type="email" required maxLength={255} value={userForm.email} onChange={(event) => setUserForm((current) => ({ ...current, email: event.target.value }))} />
             <TextField label="Employee ID" name="employee_id" maxLength={100} value={userForm.employee_id} onChange={(event) => setUserForm((current) => ({ ...current, employee_id: event.target.value }))} />
