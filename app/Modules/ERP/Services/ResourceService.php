@@ -170,7 +170,7 @@ class ResourceService
 
         try {
             $id = DB::transaction(function () use ($def, $key, $data, $actor): int {
-                $header = $this->withPlant($this->writable($def['fields'], $data, true));
+                $header = $this->withPlant($this->writable($def['table'], $def['fields'], $data, true));
 
                 if ($def['mode'] === 'document') {
                     $header['status'] = $def['statuses'][0] ?? 'draft';
@@ -225,7 +225,7 @@ class ResourceService
 
         try {
             DB::transaction(function () use ($def, $key, $id, $data, $actor, $existing): void {
-                $header = $this->rules->prepareHeader($key, $this->withPlant($this->writable($def['fields'], $data)), $existing);
+                $header = $this->rules->prepareHeader($key, $this->withPlant($this->writable($def['table'], $def['fields'], $data)), $existing);
 
                 if ($header !== []) {
                     DB::table($def['table'])->where('id', $id)->update($header + ['updated_by' => $actor->getKey(), 'updated_at' => now()]);
@@ -413,13 +413,16 @@ class ResourceService
     }
 
     /**
+     * Blank values for NOT NULL columns are left out, so a new row gets the column default and an edit keeps the stored value.
+     *
      * @param  list<array<string, mixed>>  $fields
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
-    private function writable(array $fields, array $data, bool $applyDefaults = false): array
+    private function writable(string $table, array $fields, array $data, bool $applyDefaults = false): array
     {
         $result = [];
+        $notNullable = collect(Schema::getColumns($table))->reject(fn (array $column): bool => $column['nullable'])->pluck('name')->flip();
 
         if ($applyDefaults) {
             foreach ($fields as $field) {
@@ -444,6 +447,10 @@ class ResourceService
                 $value = null;
             } elseif (! empty($field['upper']) && is_string($value)) {
                 $value = strtoupper(trim($value));
+            }
+
+            if ($value === null && $notNullable->has($field['name'])) {
+                continue;
             }
 
             $result[$field['name']] = $value;
@@ -476,7 +483,7 @@ class ResourceService
 
         foreach ($lines as $line) {
             $prepared = $this->rules->prepareLine($key, $line);
-            $row = $this->writable($def['lines']['fields'], $prepared, true);
+            $row = $this->writable($def['lines']['table'], $def['lines']['fields'], $prepared, true);
 
             foreach ($def['lines']['fields'] as $field) {
                 if (! empty($field['readonly']) && array_key_exists($field['name'], $prepared)) {

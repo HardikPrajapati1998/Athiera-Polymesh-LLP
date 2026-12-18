@@ -55,6 +55,19 @@ class ErpFlowTest extends TestCase
         $this->actingAs($user, 'sanctum')->getJson(self::BASE.'/dashboard')->assertForbidden();
     }
 
+    public function test_blank_optional_fields_fall_back_to_column_defaults(): void
+    {
+        $group = DB::table('erp_item_groups')->where('code', 'PP')->value('id');
+        $payload = ['code' => 'BLANK-1', 'name' => 'Blank optionals', 'item_group_id' => $group, 'gst_rate' => null, 'reorder_level' => null];
+
+        $id = $this->actingAs($this->admin, 'sanctum')->postJson(self::BASE.'/resources/items', $payload)->assertCreated()->json('data.id');
+        $this->assertDatabaseHas('erp_items', ['id' => $id, 'gst_rate' => 0, 'reorder_level' => 0]);
+
+        DB::table('erp_items')->where('id', $id)->update(['gst_rate' => 5]);
+        $this->actingAs($this->admin, 'sanctum')->putJson(self::BASE."/resources/items/{$id}", $payload)->assertOk();
+        $this->assertDatabaseHas('erp_items', ['id' => $id, 'gst_rate' => 5]);
+    }
+
     public function test_master_crud_validation_unique_codes_and_soft_delete(): void
     {
         $group = DB::table('erp_item_groups')->where('code', 'PP')->value('id');

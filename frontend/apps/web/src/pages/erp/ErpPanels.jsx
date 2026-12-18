@@ -144,7 +144,7 @@ export function PlanningPanel({ api, permissions }) {
             <div className="mt-3"><Result state={calcState} title="Requirement" /></div></Card>
         <Card><h3 className="mb-1 font-semibold text-slate-900">Sales order planning</h3><p className="mb-3 text-sm text-slate-500">Check material shortage for a confirmed order, then generate the work order chain or a purchase indent.</p>
             <MiniForm api={api} busy={orderState.busy} label="Material requirement" values={order} setValues={setOrder} fields={[look('sales_order_id', 'Sales order', 'sales-orders')]} onSubmit={() => callOrder(`planning/requirements/${order.sales_order_id}`)} />
-            {permissions.includes('erp.planning.run') && order.sales_order_id && <div className="mt-3 flex flex-wrap gap-2">
+            {permissions.includes('erp.planning.generate') && order.sales_order_id && <div className="mt-3 flex flex-wrap gap-2">
                 <Button variant="secondary" onClick={() => callOrder('planning/generate-work-orders', { method: 'POST', body: JSON.stringify({ sales_order_id: Number(order.sales_order_id) }) })}>Generate work orders</Button>
                 <Button variant="secondary" onClick={() => callOrder('planning/generate-indent', { method: 'POST', body: JSON.stringify({ sales_order_id: Number(order.sales_order_id) }) })}>Raise purchase indent</Button></div>}
             <div className="mt-3"><Result state={orderState} title="Plan" /></div></Card>
