@@ -2,19 +2,19 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Text, TouchableOpacity, View } from 'react-native';
 import { Notice, errorMessage } from '../components.js';
 import { useTheme } from '../theme.js';
+import { AreaChart, BarChart, DonutChart, HorizontalBars } from '../erp/charts.js';
 import { HRMS, KeyValues, Page, Section, Stat, dash, formatTime, label } from './kit.js';
 
 const APPROVAL_SCREENS = { leave: 'HRMS Leave', expenses: 'HRMS Expenses', attendance: 'HRMS Attendance', shifts: 'HRMS Shifts', requisitions: 'HRMS Recruitment', separations: 'HRMS Separation', documents: 'HRMS Documents' };
 
-function Bars({ rows }) {
-    const { colors } = useTheme();
-    const max = Math.max(1, ...rows.map((row) => row.value));
-    if (!rows.length) return <Text style={{ color: colors.muted }}>No data yet.</Text>;
-    return <View style={{ gap: 8 }}>{rows.map((row) => <View key={row.name}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><Text style={{ color: colors.text, fontSize: 13 }}>{row.name}</Text><Text style={{ color: colors.textSecondary, fontSize: 13, fontWeight: '700' }}>{row.value}</Text></View>
-        <View style={{ height: 6, borderRadius: 3, backgroundColor: colors.surfaceMuted, marginTop: 4 }}><View style={{ height: 6, borderRadius: 3, width: `${(row.value / max) * 100}%`, backgroundColor: colors.primary }} /></View>
-    </View>)}</View>;
-}
+const count = (value) => Number(value ?? 0).toLocaleString('en-IN', { maximumFractionDigits: 0 });
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+/** `2026-03` -> `Mar`, or `Jan 26` for January so the year stays visible. */
+const monthLabel = (value) => {
+    const [year, month] = String(value ?? '').split('-');
+    const name = MONTHS[Number(month) - 1];
+    return name ? (name === 'Jan' ? `Jan ${year.slice(2)}` : name) : dash(value);
+};
 
 function People({ rows, suffix }) {
     const { colors } = useTheme();
@@ -59,10 +59,10 @@ export default function DashboardScreen({ api, onNavigate }) {
                     <Text style={{ color: colors.text }}>{item.label}</Text><Text style={{ color: colors.primary, fontWeight: '800' }}>{item.count}</Text></TouchableOpacity>)
                     : <Text style={{ color: colors.muted }}>You have no approval queues.</Text>}
             </Section>
-            <Section title="Departments"><Bars rows={org.departments.map((row) => ({ name: row.name, value: row.count }))} /></Section>
-            <Section title="Employee status"><Bars rows={org.status_distribution.map((row) => ({ name: label(row.status), value: row.count }))} /></Section>
-            <Section title="Attendance this month"><Bars rows={[['Present', 'present'], ['Half day', 'half_day'], ['Absent', 'absent'], ['Incomplete', 'incomplete']].map(([name, key]) => ({ name, value: org.attendance_summary[key] ?? 0 }))} /></Section>
-            <Section title="Headcount (month end)"><Bars rows={org.headcount_trend.map((row) => ({ name: row.month ?? row.label ?? dash(row.name), value: row.value ?? row.count ?? 0 }))} /></Section>
+            <Section title="Departments"><HorizontalBars data={org.departments.map((row) => ({ label: row.name, value: row.count }))} format={count} /></Section>
+            <Section title="Employee status"><DonutChart data={org.status_distribution.map((row) => ({ label: label(row.status), value: row.count }))} centerLabel="employees" /></Section>
+            <Section title="Attendance this month"><BarChart data={[['Present', 'present'], ['Half day', 'half_day'], ['Absent', 'absent'], ['Incomplete', 'incomplete']].map(([name, key]) => ({ label: name, value: org.attendance_summary[key] ?? 0 }))} format={count} color="#10b981" /></Section>
+            <Section title="Headcount (month end)"><AreaChart data={org.headcount_trend.map((row) => ({ label: monthLabel(row.month ?? row.label), value: row.count ?? row.value ?? 0 }))} format={count} /></Section>
             <Section title="Upcoming birthdays"><People rows={org.birthdays} /></Section>
             <Section title="Work anniversaries"><People rows={org.anniversaries} suffix={(row) => ` · ${row.years} yr`} /></Section>
         </> : null}

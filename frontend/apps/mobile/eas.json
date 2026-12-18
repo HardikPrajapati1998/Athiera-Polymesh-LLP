@@ -5,17 +5,17 @@
       "developmentClient": false,
       "distribution": "internal",
       "android": { "buildType": "apk" },
-      "env": { "EXPO_PUBLIC_API_URL": "https://arrange-mystified-commerce.ngrok-free.dev" }
+      "env": { "EXPO_PUBLIC_API_URL": "http://10.25.139.166:8000" }
     },
     "preview": {
       "distribution": "internal",
       "android": { "buildType": "apk" },
-      "env": { "EXPO_PUBLIC_API_URL": "https://arrange-mystified-commerce.ngrok-free.dev" }
+      "env": { "EXPO_PUBLIC_API_URL": "http://10.25.139.166:8000" }
     },
     "production": {
       "autoIncrement": true,
       "android": { "buildType": "app-bundle" },
-      "env": { "EXPO_PUBLIC_API_URL": "https://arrange-mystified-commerce.ngrok-free.dev" }
+      "env": { "EXPO_PUBLIC_API_URL": "http://10.0.2.2:8000" }
     }
   },
   "submit": { "production": {} }

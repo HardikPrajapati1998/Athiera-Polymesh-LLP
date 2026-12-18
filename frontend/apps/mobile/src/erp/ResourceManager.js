@@ -1,10 +1,12 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { Button, Card, EmptyState, Notice, Pager, RowsPerPage, SearchBox, Select, Sheet, confirmAction, errorMessage } from '../components.js';
+import NavIcon from '../NavIcon.js';
 import { useTheme } from '../theme.js';
 import { KeyValues } from '../hrms/kit.js';
 import { ERP_API, formatCell, humanize, initialForm, toPayload, toQuery } from './data.js';
 import { ErpField, LookupField, StatusPill } from './fields.js';
+import { FilterButton, StatusChips, TopBar } from './ui.js';
 
 const NEGATIVE = /^(cancel|lost|expired|reject|closed short|unload)/i;
 const STATUS_COLUMNS = ['status', 'qc_status', 'decision', 'approval_status', 'match_status'];
@@ -151,7 +153,13 @@ function RecordDetail({ api, permissions, meta, resource, row, rowActions, onClo
     return <Sheet visible title={`${meta.singular} details`} onClose={onClose}>
         <Notice>{error}</Notice>
         <Notice tone="success">{notice}</Notice>
-        <StatusPill status={data.status} />
+        <Card style={{ gap: 6 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                <Text style={{ flex: 1, color: colors.text, fontSize: 20, fontWeight: '800' }} numberOfLines={2}>{formatCell(fieldMap[meta.columns[0]], data, meta.columns[0])}</Text>
+                <StatusPill status={data.status} />
+            </View>
+            {meta.columns.find((name) => /date/.test(name)) ? <Text style={{ color: colors.muted, fontSize: 13 }}>{formatCell(fieldMap[meta.columns.find((name) => /date/.test(name))], data, meta.columns.find((name) => /date/.test(name)))}</Text> : null}
+        </Card>
         <KeyValues rows={meta.fields.filter((field) => !field.hidden).map((field) => [field.label, formatCell(field, data, field.name)])} />
         {meta.columns.filter((name) => !fieldMap[name] && name !== 'status' && data[name] !== undefined).map((name) => <KeyValues key={name} rows={[[humanize(name), formatCell(null, data, name)]]} />)}
         {meta.lines && !full && !error ? <ActivityIndicator /> : null}
@@ -172,7 +180,7 @@ function RecordDetail({ api, permissions, meta, resource, row, rowActions, onClo
 }
 
 /** Metadata-driven list, form and workflow manager for any ERP catalog resource. */
-export default function ResourceManager({ api, permissions, resource, rowActions = [], header }) {
+export default function ResourceManager({ api, permissions, resource, rowActions = [], header, title, onBack }) {
     const { colors } = useTheme();
     const [meta, setMeta] = useState(null);
     const [rows, setRows] = useState([]);
@@ -187,6 +195,7 @@ export default function ResourceManager({ api, permissions, resource, rowActions
     const [notice, setNotice] = useState('');
     const [selected, setSelected] = useState(null);
     const [creating, setCreating] = useState(false);
+    const [showFilters, setShowFilters] = useState(false);
     const [tick, setTick] = useState(0);
 
     useEffect(() => {
@@ -215,31 +224,47 @@ export default function ResourceManager({ api, permissions, resource, rowActions
 
     const fieldMap = Object.fromEntries((meta?.fields ?? []).map((field) => [field.name, field]));
     const filterBy = (name, value) => { setPage(1); setFilters((current) => ({ ...current, [name]: value })); };
-    const filterFields = (meta?.filters ?? []).map((name) => (name === 'status' ? { name, label: 'Status', choices: meta.statuses } : fieldMap[name])).filter((field) => field && ['lookup', 'select', undefined].includes(field.type));
+    const filterFields = (meta?.filters ?? []).map((name) => (name === 'status' ? { name, label: 'Status', choices: meta.statuses } : fieldMap[name])).filter((field) => field && field.name !== 'status' && ['lookup', 'select', undefined].includes(field.type));
+    const statusOptions = meta?.filters?.includes('status') && meta.statuses?.length ? [{ value: '', label: 'All' }, ...meta.statuses.map((choice) => ({ value: choice, label: humanize(choice) }))] : null;
     const canCreate = meta?.writes && !meta.no_update && permissions.includes(`erp.${resource}.create`);
     const [first, ...rest] = (meta?.columns ?? []).filter((name) => name !== 'status');
+    const dateName = rest.find((name) => /date/.test(name));
+    const amountName = rest.find((name) => /(amount|total|value)/.test(name)) ?? rest.find((name) => /(qty|weight|kg)/.test(name));
+    const detailNames = rest.filter((name) => name !== dateName && name !== amountName).slice(0, 3);
+    const extraFilters = Object.entries(filters).some(([name, value]) => name !== 'status' && value !== '' && value !== undefined);
 
     return <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 48, gap: 12 }} keyboardShouldPersistTaps="handled" refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); setTick((value) => value + 1); }} />}>
+        <TopBar title={title ?? meta?.title ?? ''} onBack={onBack} onCreate={canCreate ? () => { setNotice(''); setCreating(true); } : undefined} />
         {header}
-        {canCreate ? <Button title={`+ New ${meta.singular.toLowerCase()}`} onPress={() => { setNotice(''); setCreating(true); }} /> : null}
-        {meta?.search ? <SearchBox placeholder={`Search ${meta.title.toLowerCase()}…`} value={search} onChangeText={(value) => { setPage(1); setSearch(value); }} /> : null}
-        {filterFields.map((field) => (field.type === 'lookup'
-            ? <LookupField key={field.name} api={api} label={field.label} resource={field.lookup} value={filters[field.name] ?? ''} onChange={(value) => filterBy(field.name, value)} />
-            : <Select key={field.name} label={field.label} value={filters[field.name] ?? ''} onChange={(value) => filterBy(field.name, value)} options={[{ value: '', label: 'All' }, ...(field.choices ?? []).map((choice) => ({ value: choice, label: humanize(choice) }))]} />))}
-        {meta?.mode === 'master' ? <Select label="Active" value={filters.is_active ?? ''} onChange={(value) => filterBy('is_active', value)} options={[{ value: '', label: 'All' }, { value: '1', label: 'Active' }, { value: '0', label: 'Inactive' }]} /> : null}
-        <RowsPerPage perPage={perPage} onPerPage={(size) => { setPage(1); setPerPage(size); }} />
+        {meta?.search || filterFields.length || meta?.mode === 'master' ? <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
+            <View style={{ flex: 1 }}>{meta?.search ? <SearchBox placeholder={`Search ${meta.title.toLowerCase()}…`} value={search} onChangeText={(value) => { setPage(1); setSearch(value); }} /> : null}</View>
+            {filterFields.length || meta?.mode === 'master' ? <FilterButton active={extraFilters} onPress={() => setShowFilters((value) => !value)} /> : null}
+        </View> : null}
+        {statusOptions ? <StatusChips options={statusOptions} value={filters.status ?? ''} onChange={(value) => filterBy('status', value)} /> : null}
+        {showFilters ? <Card style={{ gap: 12 }}>
+            {filterFields.map((field) => (field.type === 'lookup'
+                ? <LookupField key={field.name} api={api} label={field.label} resource={field.lookup} value={filters[field.name] ?? ''} onChange={(value) => filterBy(field.name, value)} />
+                : <Select key={field.name} label={field.label} value={filters[field.name] ?? ''} onChange={(value) => filterBy(field.name, value)} options={[{ value: '', label: 'All' }, ...(field.choices ?? []).map((choice) => ({ value: choice, label: humanize(choice) }))]} />))}
+            {meta?.mode === 'master' ? <Select label="Active" value={filters.is_active ?? ''} onChange={(value) => filterBy('is_active', value)} options={[{ value: '', label: 'All' }, { value: '1', label: 'Active' }, { value: '0', label: 'Inactive' }]} /> : null}
+            <RowsPerPage perPage={perPage} onPerPage={(size) => { setPage(1); setPerPage(size); }} />
+        </Card> : null}
         <Notice>{error}</Notice>
         <Notice tone="success">{notice}</Notice>
-        {meta ? rows.map((row) => <TouchableOpacity key={row.id} accessibilityRole="button" onPress={() => { setNotice(''); setSelected(row); }}>
-            <Card style={{ gap: 6 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                    <Text style={{ flex: 1, color: colors.text, fontSize: 15, fontWeight: '800' }} numberOfLines={2}>{formatCell(fieldMap[first], row, first)}</Text>
-                    <StatusPill status={row.status} />
+        {meta ? rows.map((row) => <TouchableOpacity key={row.id} accessibilityRole="button" activeOpacity={0.8} onPress={() => { setNotice(''); setSelected(row); }}>
+            <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14 }}>
+                <View style={{ flex: 1, gap: 5 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                        <Text style={{ color: colors.text, fontSize: 16, fontWeight: '800', flexShrink: 1 }} numberOfLines={2}>{formatCell(fieldMap[first], row, first)}</Text>
+                        <StatusPill status={row.status} />
+                    </View>
+                    {dateName ? <Text style={{ color: colors.muted, fontSize: 13 }}>📅 {formatCell(fieldMap[dateName], row, dateName)}</Text> : null}
+                    {detailNames.map((name) => <View key={name} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                        <Text style={{ color: colors.muted, fontSize: 13 }}>{fieldMap[name]?.label ?? humanize(name)}:</Text>
+                        {STATUS_COLUMNS.includes(name) && row[name] ? <StatusPill status={row[name]} /> : <Text style={{ flexShrink: 1, color: colors.textSecondary, fontSize: 13, fontWeight: '600' }} numberOfLines={1}>{formatCell(fieldMap[name], row, name)}</Text>}
+                    </View>)}
                 </View>
-                {rest.map((name) => <View key={name} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
-                    <Text style={{ color: colors.muted, fontSize: 13 }}>{fieldMap[name]?.label ?? humanize(name)}</Text>
-                    {STATUS_COLUMNS.includes(name) && row[name] ? <StatusPill status={row[name]} /> : <Text style={{ flex: 1, textAlign: 'right', color: colors.textSecondary, fontSize: 13, fontWeight: '600' }} numberOfLines={1}>{formatCell(fieldMap[name], row, name)}</Text>}
-                </View>)}
+                {amountName ? <Text style={{ color: colors.text, fontSize: 15, fontWeight: '800', maxWidth: '38%' }} numberOfLines={1}>{formatCell(fieldMap[amountName], row, amountName)}</Text> : null}
+                <NavIcon name="chevronRight" color={colors.muted} size={18} strokeWidth={2} />
             </Card>
         </TouchableOpacity>) : null}
         {loading && !refreshing ? <ActivityIndicator style={{ margin: 16 }} /> : null}

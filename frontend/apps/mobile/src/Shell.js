@@ -87,10 +87,11 @@ function Drawer({ groups, active, open, brand, onClose, onNavigate }) {
                         </View>;
                     })}
                 </ScrollView>
-                <View style={styles.versionCard}>
-                    <View style={styles.versionIcon}><NavIcon name="bank" color="#fff" size={20} /></View>
-                    <View><Text style={styles.versionTitle}>Athiera ERP</Text><Text style={styles.versionText}>v{appConfig.expo.version}</Text></View>
-                </View>
+                <TouchableOpacity accessibilityRole="button" onPress={onClose} style={styles.collapseRow}>
+                    <NavIcon name="collapse" color={MUTED} size={20} />
+                    <Text style={styles.collapseText}>Collapse sidebar</Text>
+                    <Text style={styles.versionText}>v{appConfig.expo.version}</Text>
+                </TouchableOpacity>
             </View>
         </Animated.View>
     </View>;
@@ -110,8 +111,14 @@ export default function Shell({ account, api, onSignOut }) {
     const keyboard = useKeyboardAvoid();
     const permissions = account.permissions ?? [];
     const groups = useMemo(() => filterNavigationByPermission(navigationGroups, permissions), [permissions.join('|')]);
-    const activeTitle = groups.flatMap((group) => group.items).find((item) => item.label === active)?.title ?? active;
     const firstName = account.data.name.split(' ')[0];
+    const erpModules = (navigationGroups.find((group) => group.key === 'erp')?.items ?? []).map((item) => item.label).filter((label) => !['ERP Dashboard', 'ERP Costing'].includes(label));
+    const tabs = [
+        { title: 'Dashboard', icon: 'overview', target: home, match: (label) => label === home },
+        { title: 'Modules', icon: 'modules', target: 'ERP Modules', match: (label) => label === 'ERP Modules' || erpModules.includes(label) },
+        { title: 'Reports', icon: 'reports', target: 'ERP Costing', match: (label) => label === 'ERP Costing' },
+        { title: 'Settings', icon: 'settings', target: 'Settings', match: (label) => label === 'Settings' },
+    ];
 
     useEffect(() => {
         api.request('/api/v1/notifications?per_page=1').then((response) => setUnread(response.unread_count ?? 0)).catch(() => {});
@@ -158,21 +165,34 @@ export default function Shell({ account, api, onSignOut }) {
     else if (hrmsScreens[active]) { const HrmsScreen = hrmsScreens[active]; screen = <HrmsScreen api={api} permissions={permissions} onNavigate={navigate} />; }
 
     return <SafeAreaView style={styles.safe}>
-        <StatusBar barStyle={mode === 'dark' ? 'light-content' : 'dark-content'} backgroundColor={colors.header} />
+        <StatusBar barStyle="light-content" backgroundColor={colors.sidebar} />
         <View style={styles.header}>
-            <TouchableOpacity accessibilityLabel="Open navigation" onPress={() => setDrawerOpen(true)} style={styles.iconButton}><Text style={{ fontSize: 18, color: colors.text }}>☰</Text></TouchableOpacity>
-            <View style={{ flex: 1 }}>
-                <Text style={styles.crumb} numberOfLines={1}>Workspace / {activeTitle}</Text>
-                <Text style={styles.headerTitle} numberOfLines={1}>{activeTitle}</Text>
-            </View>
-            <TouchableOpacity accessibilityLabel={`Notifications${unread ? `, ${unread} unread` : ''}`} onPress={() => setNotificationsOpen(true)} style={styles.iconButton}>
-                <Text style={{ fontSize: 17 }}>🔔</Text>
+            <TouchableOpacity accessibilityLabel="Open navigation" onPress={() => setDrawerOpen(true)} style={styles.headerIcon}><NavIcon name="menu" color="#fff" size={24} strokeWidth={2} /></TouchableOpacity>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go to dashboard" onPress={() => navigate(home)} style={styles.brandRow}>
+                {brand.logo ? <Image source={{ uri: brand.logo }} style={{ height: 32, width: 110 }} resizeMode="contain" /> : <>
+                    <Image source={require('../assets/logo-icon.png')} style={styles.headerLogo} />
+                    <View><Text style={styles.headerBrand} numberOfLines={1}>Athiera</Text><Text style={styles.headerBrandSub} numberOfLines={1}>Polymesh LLP</Text></View>
+                </>}
+                <View style={styles.erpPill}><Text style={styles.erpPillText}>ERP</Text></View>
+            </TouchableOpacity>
+            <View style={{ flex: 1 }} />
+            <TouchableOpacity accessibilityLabel={`Notifications${unread ? `, ${unread} unread` : ''}`} onPress={() => setNotificationsOpen(true)} style={styles.headerIcon}>
+                <NavIcon name="bell" color="#fff" size={24} strokeWidth={1.8} />
                 {unread > 0 ? <View style={styles.badge}><Text style={styles.badgeText}>{unread > 9 ? '9+' : unread}</Text></View> : null}
             </TouchableOpacity>
-            <TouchableOpacity accessibilityLabel={`Switch to ${mode === 'dark' ? 'light' : 'dark'} theme`} onPress={toggleMode} style={styles.iconButton}><Text style={{ fontSize: 17 }}>{mode === 'dark' ? '☀️' : '🌙'}</Text></TouchableOpacity>
             <TouchableOpacity accessibilityLabel="Open profile menu" onPress={() => setProfileOpen(true)} style={styles.avatar}><Text style={styles.avatarText}>{firstName[0]?.toUpperCase()}</Text></TouchableOpacity>
         </View>
         <View style={{ flex: 1, paddingBottom: keyboard.padding }} {...keyboard.containerProps}>{screen}</View>
+        {keyboard.padding ? null : <View style={styles.tabBar}>
+            {tabs.map((tab) => {
+                const on = tab.match(active);
+                const color = on ? colors.primary : colors.muted;
+                return <TouchableOpacity key={tab.title} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => navigate(tab.target)} style={[styles.tab, on && { borderBottomColor: colors.primary }]}>
+                    <NavIcon name={tab.icon} color={color} size={24} strokeWidth={on ? 2 : 1.6} />
+                    <Text style={[styles.tabText, { color }]}>{tab.title}</Text>
+                </TouchableOpacity>;
+            })}
+        </View>}
         <Drawer groups={groups} active={active} brand={brand} open={drawerOpen} onClose={() => setDrawerOpen(false)} onNavigate={navigate} />
         <ConfirmDialog visible={exitOpen} title="Exit app?" message="Are you sure you want to close Athiera ERP?" cancelLabel="Stay" confirmLabel="Exit" destructive onCancel={() => setExitOpen(false)} onConfirm={() => BackHandler.exitApp()} />
         <NotificationsSheet api={api} visible={notificationsOpen} onClose={() => setNotificationsOpen(false)} onUnreadChange={setUnread} />
@@ -182,6 +202,7 @@ export default function Shell({ account, api, onSignOut }) {
                 <Text style={{ color: colors.text, fontSize: 18, fontWeight: '800' }}>{account.data.name}</Text>
                 <Text style={{ color: colors.muted }}>{account.data.email}</Text>
             </View>
+            <Button variant="secondary" title={mode === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'} onPress={toggleMode} />
             <Button variant="danger" title="Sign out" onPress={() => { setProfileOpen(false); onSignOut(); }} />
         </Sheet>
     </SafeAreaView>;
@@ -189,12 +210,19 @@ export default function Shell({ account, api, onSignOut }) {
 
 const makeStyles = (colors) => StyleSheet.create({
     safe: { flex: 1, backgroundColor: colors.page },
-    header: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingBottom: 10, paddingTop: 10 + topInset, backgroundColor: colors.header, borderBottomWidth: 1, borderBottomColor: colors.border },
-    iconButton: { width: 38, height: 38, borderRadius: 12, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface },
-    crumb: { fontSize: 11, color: colors.muted },
-    headerTitle: { fontSize: 16, fontWeight: '800', color: colors.text },
-    avatar: { width: 38, height: 38, borderRadius: 19, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
-    avatarText: { color: colors.primary, fontWeight: '800' },
+    header: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingBottom: 12, paddingTop: 12 + topInset, backgroundColor: colors.sidebar },
+    headerIcon: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
+    brandRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    headerLogo: { width: 34, height: 34, resizeMode: 'contain' },
+    headerBrand: { color: '#fff', fontSize: 15, fontWeight: '800', lineHeight: 17 },
+    headerBrandSub: { color: '#CBD5E1', fontSize: 11, fontWeight: '600' },
+    tabBar: { flexDirection: 'row', backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.border, paddingBottom: overlayBottomInset > 0 ? Math.min(overlayBottomInset, 20) : 0 },
+    tab: { flex: 1, alignItems: 'center', gap: 3, paddingTop: 10, paddingBottom: 8, borderBottomWidth: 3, borderBottomColor: 'transparent' },
+    tabText: { fontSize: 12, fontWeight: '600' },
+    collapseRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingVertical: 16, marginBottom: overlayBottomInset, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.1)' },
+    collapseText: { flex: 1, color: '#CBD5E1', fontSize: 14, fontWeight: '600' },
+    avatar: { width: 38, height: 38, borderRadius: 19, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
+    avatarText: { color: '#fff', fontWeight: '800' },
     badge: { position: 'absolute', right: -4, top: -4, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: '#E11D48', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3 },
     badgeText: { color: '#fff', fontSize: 10, fontWeight: '800' },
     screenContent: { padding: 16, paddingBottom: 40 + overlayBottomInset },
